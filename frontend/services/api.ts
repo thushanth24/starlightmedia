@@ -4,8 +4,7 @@ import { User, Category, Article, Notification, Subscriber, UserRole, ArticleSta
 // THIS IS THE LIVE API LAYER. IT MAKES REQUESTS TO THE BACKEND.
 // =================================================================
 
-// Set VITE_API_BASE_URL in each deployment to the fresh Star Light Lanka Media backend.
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
+export const API_BASE = '/api';
 
 const CACHEABLE_METHODS = new Set(['GET', 'HEAD']);
 const DEFAULT_CACHE_TTL = 30_000; // 30s in-memory cache to avoid refetching unchanged data
@@ -102,7 +101,7 @@ const apiRequest = async <T = void>(
         ...options,
         method,
         headers,
-        credentials: 'include',
+        credentials: 'omit',
       });
       
       // Get response text for error handling
@@ -322,6 +321,7 @@ export const refreshToken = async (): Promise<string> => {
     const { refreshToken } = JSON.parse(tokens);
     const response = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
@@ -600,7 +600,6 @@ export const fetchArticles = async (params: FetchArticlesParams = {}): Promise<A
  * Handles different API parameter naming conventions and formats
  */
 function buildArticlesUrl(params: FetchArticlesParams): string {
-    const url = new URL('/articles', API_BASE);
     const searchParams = new URLSearchParams();
 
     // Map parameters to their expected API names

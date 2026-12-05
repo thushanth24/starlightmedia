@@ -4,12 +4,12 @@
   if (!isBot) return context.next();
 
   const url = new URL(request.url);
-  const slugMatch = url.pathname.match(/^\/article\/(.+)/);
-  if (!slugMatch || !slugMatch[1]) return context.next();
+  const slugMatch = url.pathname.match(/^\/(?:share\/)?article\/([^/]+)\/?$/);
+  if (!slugMatch) return context.next();
 
-  const slug = decodeURIComponent(slugMatch[1]).replace(/\/+$/, '');
-  const apiBase = Deno.env.get('KURAL_API_BASE_URL') || 'https://qnd5xgmnh4.execute-api.ap-south-1.amazonaws.com';
-  const apiUrl = `${apiBase.replace(/\/+$/, '')}/share/article/${slug}`;
+  const slug = slugMatch[1];
+  const apiUrl = new URL(`/api/share/article/${slug}`, url);
+  const articleUrl = new URL(`/article/${slug}`, url);
 
   try {
     // Forward the crawler's UA so the API renders the bot variant
@@ -17,7 +17,9 @@
     const response = await fetch(apiUrl, { headers: { 'user-agent': ua } });
     if (!response.ok) return context.next();
 
-    const html = await response.text();
+    const html = (await response.text())
+      .replace(/(<link rel="canonical" href=")[^"]+/, `$1${articleUrl.href}`)
+      .replace(/(<meta property="og:url" content=")[^"]+/, `$1${articleUrl.href}`);
     return new Response(html, {
       status: response.status,
       headers: {
