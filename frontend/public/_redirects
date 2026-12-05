@@ -1,0 +1,5 @@
+/article/*        https://qnd5xgmnh4.execute-api.ap-south-1.amazonaws.com/share/article/:splat  200!  User-Agent=~*facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|whatsapp|bot
+/share/article/*  https://qnd5xgmnh4.execute-api.ap-south-1.amazonaws.com/share/article/:splat  200
+/sitemap.xml      https://qnd5xgmnh4.execute-api.ap-south-1.amazonaws.com/sitemap.xml           200!
+/news-sitemap.xml https://qnd5xgmnh4.execute-api.ap-south-1.amazonaws.com/news-sitemap.xml      200!
+/*    /index.html   200
