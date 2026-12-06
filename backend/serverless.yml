@@ -1,10 +1,12 @@
 ﻿
-service: kural-media-backend
+service: starlight-media-backend
 
 provider:
   name: aws
-  runtime: nodejs20.x
+  runtime: nodejs22.x
   region: ap-south-1
+  stackTags:
+    Project: Starlight Media
   iamRoleStatements:
     - Effect: Allow
       Action:
@@ -15,16 +17,11 @@ provider:
         - dynamodb:Scan
         - dynamodb:Query
       Resource:
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.ARTICLES_TABLE}
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.ARTICLES_TABLE}/index/*
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.USERS_TABLE}
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.USERS_TABLE}/index/*
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CATEGORIES_TABLE}
-        - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.CATEGORIES_TABLE}/index/*
+        - arn:aws:dynamodb:${self:provider.region}:${aws:accountId}:table/starlight-media-*-${self:provider.stage}
+        - arn:aws:dynamodb:${self:provider.region}:${aws:accountId}:table/starlight-media-*-${self:provider.stage}/index/*
     - Effect: Allow
       Action:
         - s3:PutObject
-        - s3:PutObjectAcl
         - s3:GetObject
         - s3:DeleteObject
       Resource: arn:aws:s3:::${self:provider.environment.S3_BUCKET_NAME}/*
@@ -36,12 +33,9 @@ provider:
     cors:
       allowedOrigins:
         - 'http://localhost:3000'
-        - 'https://kuralmedia.netlify.app'
-        - 'https://kural-media.netlify.app'
-        - 'https://kuralmedia.lk'
-        - 'https://www.kuralmedia.lk'
-        - 'https://vidiyal24.com'
-        - 'https://www.vidiyal24.com'
+        - 'http://127.0.0.1:3000'
+        - ${param:frontendOrigin, 'https://starlightlankamedia.lk'}
+        - ${param:netlifyOrigin, 'https://starlightmediasl.netlify.app'}
       allowedHeaders:
         - Content-Type
         - Authorization
@@ -57,29 +51,46 @@ provider:
         - DELETE
         - PATCH
       allowCredentials: true
+    authorizers:
+      editorialAccess:
+        type: request
+        functionName: authorizeEditorialRequest
+        enableSimpleResponses: true
+        resultTtlInSeconds: 0
+        identitySource: $request.header.Authorization
   stage: ${opt:stage, 'dev'}
   environment:
-    ARTICLES_TABLE: kural-media-articles-${self:provider.stage}
-    USERS_TABLE: kural-media-users-${self:provider.stage}
-    CATEGORIES_TABLE: kural-media-categories-${self:provider.stage}
-    S3_BUCKET_NAME: 'kuralmediaarticles'
-    CDN_DOMAIN: ${env:CDN_DOMAIN, 'https://d1e4z7zn2w1n5u.cloudfront.net'}
-    ALLOWED_ORIGIN: ${env:FRONTEND_ORIGIN, 'https://kuralmedia.netlify.app'}
-    SHARE_SITE_ORIGIN: ${env:SHARE_SITE_ORIGIN, 'https://vidiyal24.com'}
-    JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN, '10h'}
-    JWT_SECRET: ${env:JWT_SECRET, 'change-me-in-prod'}
+    ARTICLES_TABLE: starlight-media-articles-${self:provider.stage}
+    USERS_TABLE: starlight-media-users-${self:provider.stage}
+    CATEGORIES_TABLE: starlight-media-categories-${self:provider.stage}
+    COMMENTS_TABLE: starlight-media-comments-${self:provider.stage}
+    NOTIFICATIONS_TABLE: starlight-media-notifications-${self:provider.stage}
+    SUBSCRIBERS_TABLE: starlight-media-subscribers-${self:provider.stage}
+    S3_BUCKET_NAME: starlight-media-assets-${aws:accountId}-${self:provider.stage}
+    CDN_DOMAIN:
+      Fn::Join:
+        - ''
+        - - 'https://'
+          - Fn::GetAtt: [MediaDistribution, DomainName]
+    ALLOWED_ORIGIN: ${param:frontendOrigin, 'https://starlightlankamedia.lk'}
+    NETLIFY_ORIGIN: ${param:netlifyOrigin, 'https://starlightmediasl.netlify.app'}
+    SHARE_SITE_ORIGIN: ${param:siteOrigin, 'https://starlightmediasl.netlify.app'}
+    JWT_EXPIRES_IN: '10h'
+    JWT_SECRET:
+      Fn::Join:
+        - ''
+        - - '{{resolve:secretsmanager:'
+          - Ref: StarlightJwtSecret
+          - ':SecretString}}'
 
 functions:
+  authorizeEditorialRequest:
+    handler: src/handlers.authorizeEditorialRequest
   # Auth
   login:
     handler: src/handlers.login
     events:
       - httpApi: 'POST /auth/login'
-  register:
-    handler: src/handlers.register
-    events:
-      - httpApi: 'POST /auth/register'
-
   refreshToken:
     handler: src/handlers.refreshToken
     events:
@@ -93,7 +104,10 @@ functions:
   getUsers:
     handler: src/handlers.getUsers
     events:
-      - httpApi: 'GET /users'
+      - httpApi:
+          method: GET
+          path: /users
+          authorizer: editorialAccess
   getUser:
     handler: src/handlers.getUser
     events:
@@ -101,15 +115,24 @@ functions:
   createUser:
     handler: src/handlers.createUser
     events:
-      - httpApi: 'POST /users'
+      - httpApi:
+          method: POST
+          path: /users
+          authorizer: editorialAccess
   updateUser:
     handler: src/handlers.updateUser
     events:
-      - httpApi: 'PUT /users/{id}'
+      - httpApi:
+          method: PUT
+          path: /users/{id}
+          authorizer: editorialAccess
   deleteUser:
     handler: src/handlers.deleteUser
     events:
-      - httpApi: 'DELETE /users/{id}'
+      - httpApi:
+          method: DELETE
+          path: /users/{id}
+          authorizer: editorialAccess
 
   # Articles
   getArticles:
@@ -139,23 +162,38 @@ functions:
   createArticle:
     handler: src/handlers.createArticle
     events:
-      - httpApi: 'POST /articles'
+      - httpApi:
+          method: POST
+          path: /articles
+          authorizer: editorialAccess
   updateArticle:
     handler: src/handlers.updateArticle
     events:
-      - httpApi: 'PUT /articles/{id}'
+      - httpApi:
+          method: PUT
+          path: /articles/{id}
+          authorizer: editorialAccess
   deleteArticle:
     handler: src/handlers.deleteArticle
     events:
-      - httpApi: 'DELETE /articles/{id}'
+      - httpApi:
+          method: DELETE
+          path: /articles/{id}
+          authorizer: editorialAccess
   updateArticleStatus:
     handler: src/handlers.updateArticleStatus
     events:
-      - httpApi: 'PUT /articles/{id}/status'
+      - httpApi:
+          method: PUT
+          path: /articles/{id}/status
+          authorizer: editorialAccess
   updateFeaturedStatus:
     handler: src/handlers.updateFeaturedStatus
     events:
-      - httpApi: 'POST /articles/featured'
+      - httpApi:
+          method: POST
+          path: /articles/featured
+          authorizer: editorialAccess
   publishScheduledArticles:
     handler: src/handlers.publishScheduledArticles
     events:
@@ -169,21 +207,33 @@ functions:
   createCategory:
     handler: src/handlers.createCategory
     events:
-      - httpApi: 'POST /categories'
+      - httpApi:
+          method: POST
+          path: /categories
+          authorizer: editorialAccess
   updateCategory:
     handler: src/handlers.updateCategory
     events:
-      - httpApi: 'PUT /categories/{id}'
+      - httpApi:
+          method: PUT
+          path: /categories/{id}
+          authorizer: editorialAccess
   deleteCategory:
     handler: src/handlers.deleteCategory
     events:
-      - httpApi: 'DELETE /categories/{id}'
+      - httpApi:
+          method: DELETE
+          path: /categories/{id}
+          authorizer: editorialAccess
       
   # Comments
   getPendingComments:
     handler: src/handlers.getPendingComments
     events:
-      - httpApi: 'GET /comments/pending'
+      - httpApi:
+          method: GET
+          path: /comments/pending
+          authorizer: editorialAccess
   postComment:
     handler: src/handlers.postComment
     events:
@@ -191,13 +241,19 @@ functions:
   updateCommentStatus:
     handler: src/handlers.updateCommentStatus
     events:
-      - httpApi: 'PUT /articles/{articleId}/comments/{commentId}/status'
+      - httpApi:
+          method: PUT
+          path: /articles/{articleId}/comments/{commentId}/status
+          authorizer: editorialAccess
 
   # Notifications
   getNotificationsForUser:
     handler: src/handlers.getNotificationsForUser
     events:
-      - httpApi: 'GET /notifications/user/{userId}'
+      - httpApi:
+          method: GET
+          path: /notifications/user/{userId}
+          authorizer: editorialAccess
 
   # Tags
   getAllTags:
@@ -209,7 +265,10 @@ functions:
   getSubscribers:
     handler: src/handlers.getSubscribers
     events:
-      - httpApi: 'GET /subscribers'
+      - httpApi:
+          method: GET
+          path: /subscribers
+          authorizer: editorialAccess
   subscribe:
     handler: src/handlers.subscribe
     events:
@@ -226,6 +285,7 @@ functions:
       - httpApi:
           method: POST
           path: /upload-url
+          authorizer: editorialAccess
 
 package:
   individually: false
@@ -241,6 +301,80 @@ custom:
 
 resources:
   Resources:
+    StarlightJwtSecret:
+      Type: AWS::SecretsManager::Secret
+      Properties:
+        Name: starlight-media-${self:provider.stage}-jwt
+        GenerateSecretString:
+          PasswordLength: 64
+          ExcludePunctuation: true
+
+    MediaBucket:
+      Type: AWS::S3::Bucket
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
+      Properties:
+        BucketName: ${self:provider.environment.S3_BUCKET_NAME}
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+        CorsConfiguration:
+          CorsRules:
+            - AllowedOrigins: ['*']
+              AllowedMethods: [PUT]
+              AllowedHeaders: ['*']
+              MaxAge: 300
+
+    MediaOriginAccess:
+      Type: AWS::CloudFront::OriginAccessControl
+      Properties:
+        OriginAccessControlConfig:
+          Name: starlight-media-${self:provider.stage}
+          OriginAccessControlOriginType: s3
+          SigningBehavior: always
+          SigningProtocol: sigv4
+
+    MediaDistribution:
+      Type: AWS::CloudFront::Distribution
+      Properties:
+        DistributionConfig:
+          Enabled: true
+          Comment: Starlight Media ${self:provider.stage}
+          Origins:
+            - Id: starlight-media
+              DomainName:
+                Fn::GetAtt: [MediaBucket, RegionalDomainName]
+              OriginAccessControlId:
+                Ref: MediaOriginAccess
+              S3OriginConfig:
+                OriginAccessIdentity: ''
+          DefaultCacheBehavior:
+            TargetOriginId: starlight-media
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+
+    MediaBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket:
+          Ref: MediaBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: cloudfront.amazonaws.com
+              Action: s3:GetObject
+              Resource: arn:aws:s3:::${self:provider.environment.S3_BUCKET_NAME}/*
+              Condition:
+                StringEquals:
+                  AWS:SourceArn:
+                    Fn::Join:
+                      - ''
+                      - - 'arn:aws:cloudfront::${aws:accountId}:distribution/'
+                        - Ref: MediaDistribution
 
     # --- ARTICLES TABLE ---
     ArticlesTable:
@@ -343,6 +477,85 @@ resources:
           - AttributeName: id
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
+
+    CommentsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.COMMENTS_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: articleId
+            AttributeType: S
+          - AttributeName: status
+            AttributeType: S
+          - AttributeName: authorId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: ArticleIndex
+            KeySchema:
+              - AttributeName: articleId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: StatusIndex
+            KeySchema:
+              - AttributeName: status
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: AuthorIndex
+            KeySchema:
+              - AttributeName: authorId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    NotificationsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.NOTIFICATIONS_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: UserIndex
+            KeySchema:
+              - AttributeName: userId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    SubscribersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.SUBSCRIBERS_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: email
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: EmailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
 
 

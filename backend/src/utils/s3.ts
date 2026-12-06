@@ -3,11 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 
 const region = process.env.AWS_REGION || 'ap-south-1';
-const cdnDomain =
-  process.env.CDN_DOMAIN ||
-  process.env.ASSET_CDN_DOMAIN ||
-  process.env.CLOUDFRONT_DOMAIN ||
-  'https://cdn.kuralmedia.lk';
+const cdnDomain = process.env.CDN_DOMAIN || '';
 const normalizedCdnDomain = cdnDomain.replace(/\/+$/, '');
 
 const sessionToken = process.env.AWS_SESSION_TOKEN || process.env.AWS_SECURITY_TOKEN;
@@ -23,6 +19,7 @@ const credentials =
 
 const s3Client = new S3Client({
   region,
+  requestChecksumCalculation: 'WHEN_REQUIRED',
   ...(credentials ? { credentials } : {}),
 });
 
@@ -35,10 +32,11 @@ interface UploadFileParams {
 }
 
 const buildPublicUrl = (fileKey: string) => {
+  const encodedKey = encodeURIComponent(fileKey);
   if (normalizedCdnDomain) {
-    return `${normalizedCdnDomain}/${fileKey}`;
+    return `${normalizedCdnDomain}/${encodedKey}`;
   }
-  return `https://${BUCKET_NAME}.s3.amazonaws.com/${fileKey}`;
+  return `https://${BUCKET_NAME}.s3.${region}.amazonaws.com/${encodedKey}`;
 };
 
 export const generateUploadUrl = async (fileName: string, contentType: string) => {
@@ -51,7 +49,10 @@ export const generateUploadUrl = async (fileName: string, contentType: string) =
     CacheControl: 'max-age=31536000',
   });
 
-  const url = await getSignedUrl(s3Client, command, { expiresIn: 60 * 5 }); // URL expires in 5 minutes
+  const url = await getSignedUrl(s3Client, command, {
+    expiresIn: 60 * 5,
+    signableHeaders: new Set(['content-type']),
+  });
   
   return {
     uploadUrl: url,

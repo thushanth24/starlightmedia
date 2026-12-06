@@ -7,3 +7,5 @@ Disallow: /reset-password
 Disallow: /maintenance
 Disallow: /search
 
+Sitemap: https://starlightmediasl.netlify.app/sitemap.xml
+

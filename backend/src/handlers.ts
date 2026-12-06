@@ -1,8 +1,9 @@
 ﻿import { APIGatewayProxyHandlerV2 } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
+import type { APIGatewayRequestSimpleAuthorizerHandlerV2 } from 'aws-lambda';
 import { Article, ArticleStatus, Category, Comment, Notification, Subscriber, User, UserRole } from './types';
 import type { Article as ArticleModel } from './models/Article';
-import { comparePasswords, createAuthResponse, generateRefreshToken, generateToken } from './auth';
+import { comparePasswords, createAuthResponse, generateRefreshToken, generateToken, getTokenFromHeaders, verifyToken } from './auth';
 import { generateUploadUrl } from './utils/s3';
 import { UserRepository } from './repositories/UserRepository';
 import { ArticleRepository } from './repositories/ArticleRepository';
@@ -13,12 +14,9 @@ import { SubscriberRepository } from './repositories/SubscriberRepository';
 
 const allowedOrigins = new Set([
     'http://localhost:3000',
-    'https://kuralmedia.netlify.app',
-    'https://kural-media.netlify.app',
-    'https://kuralmedia.lk',
-    'https://www.kuralmedia.lk',
-    'https://vidiyal24.com',
-    'https://www.vidiyal24.com',
+    'http://127.0.0.1:3000',
+    process.env.ALLOWED_ORIGIN,
+    process.env.NETLIFY_ORIGIN,
 ]);
 
 const getCorsOrigin = (origin?: string) => {
@@ -26,7 +24,38 @@ const getCorsOrigin = (origin?: string) => {
         return origin.replace(/\/+$/, '');
     }
 
-    return process.env.ALLOWED_ORIGIN || 'https://kuralmedia.netlify.app';
+    return process.env.ALLOWED_ORIGIN || 'http://localhost:3000';
+};
+
+const getAuthenticatedUser = (headers: unknown) => {
+    const token = getTokenFromHeaders(headers);
+    try {
+        return token ? verifyToken(token) : null;
+    } catch {
+        return null;
+    }
+};
+
+const adminRoutes = new Set(['POST /users', 'DELETE /users/{id}', 'GET /subscribers']);
+const reviewerRoutes = new Set([
+    'POST /articles/featured', 'PUT /articles/{id}/status', 'DELETE /articles/{id}',
+    'POST /categories', 'PUT /categories/{id}', 'DELETE /categories/{id}',
+    'GET /comments/pending', 'PUT /articles/{articleId}/comments/{commentId}/status',
+]);
+
+export const authorizeEditorialRequest: APIGatewayRequestSimpleAuthorizerHandlerV2 = async (event) => {
+    const user = getAuthenticatedUser(event.headers);
+    const canReview = user?.role === UserRole.ADMIN || user?.role === UserRole.EDITOR;
+    if (!user || (!canReview && user.role !== UserRole.AUTHOR)) return { isAuthorized: false };
+    if (adminRoutes.has(event.routeKey)) return { isAuthorized: user.role === UserRole.ADMIN };
+    if (reviewerRoutes.has(event.routeKey)) return { isAuthorized: canReview };
+    if (event.routeKey === 'PUT /users/{id}') {
+        return { isAuthorized: user.role === UserRole.ADMIN || user.userId === event.pathParameters?.id };
+    }
+    if (event.routeKey === 'GET /notifications/user/{userId}') {
+        return { isAuthorized: user.userId === event.pathParameters?.userId };
+    }
+    return { isAuthorized: true };
 };
 
 const respond = (statusCode: number, body: any, origin?: string) => ({
@@ -110,12 +139,8 @@ const getYouTubeThumbnailUrl = (value: string | undefined): string => {
     }
 };
 
-const DEFAULT_CDN_DOMAIN = 'https://cdn.kuralmedia.lk';
 const cdnDomain = (
-    process.env.CDN_DOMAIN ||
-    process.env.ASSET_CDN_DOMAIN ||
-    process.env.CLOUDFRONT_DOMAIN ||
-    DEFAULT_CDN_DOMAIN
+    process.env.CDN_DOMAIN || ''
 ).replace(/\/+$/, '');
 const cdnHost = (() => {
     try {
@@ -130,7 +155,7 @@ const getSiteOrigin = (): string => {
         process.env.SHARE_SITE_ORIGIN ||
         process.env.FRONTEND_ORIGIN ||
         process.env.ALLOWED_ORIGIN ||
-        'https://vidiyal24.com';
+        'http://localhost:3000';
 
     return origin.replace(/\/+$/, '');
 };
@@ -151,7 +176,8 @@ const toAbsoluteUrl = (value: string | undefined, siteOrigin: string): string =>
                 return parsed.toString();
             }
 
-            const isS3Host = host.includes('s3.amazonaws.com') || host.includes('kuralmediaarticles.s3');
+            const bucket = process.env.S3_BUCKET_NAME;
+            const isS3Host = bucket && host.startsWith(`${bucket}.s3.`) && host.endsWith('.amazonaws.com');
             if (isS3Host) {
                 const key = parsed.pathname.replace(/^\/+/, '');
                 return key ? `${cdnDomain}/${key}` : cdnDomain;
@@ -257,7 +283,7 @@ export const getUsers: APIGatewayProxyHandlerV2 = async () => {
     try {
         const users = await userRepository.findAll();
         // Remove password hashes from response
-        const usersWithoutPasswords = users.map(({ password, ...user }) => user);
+        const usersWithoutPasswords = users.map(({ password, refreshToken, ...user }) => user);
         return respond(200, usersWithoutPasswords);
     } catch (error) {
         console.error('Error fetching users:', error);
@@ -277,9 +303,7 @@ export const getUser: APIGatewayProxyHandlerV2 = async (event) => {
             return respond(404, { message: 'User not found' });
         }
         
-        // Don't return password hash
-        const { password, ...userWithoutPassword } = user;
-        return respond(200, userWithoutPassword);
+        return respond(200, { id: user.id, name: user.name, avatarUrl: user.avatarUrl, bio: user.bio });
     } catch (error) {
         console.error('Error fetching user:', error);
         return respond(500, { message: 'Failed to fetch user' });
@@ -301,7 +325,7 @@ export const createUser: APIGatewayProxyHandlerV2 = async (event) => {
         // Profile-only authors do not need login credentials. Keep a unique
         // internal email so they remain compatible with the existing user-backed
         // article author model.
-        userData.email = userData.email || `author-${uuidv4()}@profiles.vidiyal24.local`;
+        userData.email = userData.email || `author-${uuidv4()}@profiles.starlight.local`;
 
         // Check if user with email already exists
         const existingUser = await userRepository.findByEmail(userData.email);
@@ -347,9 +371,15 @@ export const updateUser: APIGatewayProxyHandlerV2 = async (event) => {
     const { id } = event.pathParameters || {};
     if (!id) return respond(400, { message: 'User ID is required' });
     
-    const userData = JSON.parse(event.body || '{}');
-    
     try {
+        const userData = JSON.parse(event.body || '{}');
+        const actor = getAuthenticatedUser(event.headers);
+        if (actor?.role !== UserRole.ADMIN) {
+            for (const field of Object.keys(userData)) {
+                if (!['name', 'bio', 'avatarUrl'].includes(field)) delete userData[field];
+            }
+        }
+        delete userData.refreshToken;
         // Check if user exists
         const existingUser = await userRepository.findById(id);
         if (!existingUser) {
@@ -370,7 +400,9 @@ export const updateUser: APIGatewayProxyHandlerV2 = async (event) => {
         }
         
         const updatedUser = await userRepository.update(id, userData);
-        return respond(200, updatedUser);
+        if (!updatedUser) return respond(404, { message: 'User not found' });
+        const { password, refreshToken, ...profile } = updatedUser;
+        return respond(200, profile);
     } catch (error) {
         console.error('Error updating user:', error);
         return respond(500, { message: 'Failed to update user' });
@@ -505,7 +537,9 @@ export const createArticle: APIGatewayProxyHandlerV2 = async (event) => {
 
         const allowedStatuses = Object.values(ArticleStatus) as string[];
         const defaultStatus = ArticleStatus.PENDING_REVIEW;
-        const status = typeof payload.status === 'string' && allowedStatuses.includes(payload.status)
+        const actor = getAuthenticatedUser(event.headers);
+        const hasEditorialAccess = actor?.role === UserRole.ADMIN || actor?.role === UserRole.EDITOR;
+        const status = hasEditorialAccess && typeof payload.status === 'string' && allowedStatuses.includes(payload.status)
             ? payload.status as ArticleStatus
             : defaultStatus;
 
@@ -598,7 +632,7 @@ export const createArticle: APIGatewayProxyHandlerV2 = async (event) => {
 const getArticlesImpl: APIGatewayProxyHandlerV2 = async (event) => {
     try {
         const queryParams = event.queryStringParameters ?? {};
-        const rawStatusParam = queryParams.status;
+        const rawStatusParam = getAuthenticatedUser(event.headers) ? queryParams.status : undefined;
         const categoryId = queryParams.categoryId;
         const tag = queryParams.tag;
         const authorId = queryParams.authorId;
@@ -1113,7 +1147,9 @@ export const getArticleById: APIGatewayProxyHandlerV2 = async (event) => {
         if (!id) return respond(400, { message: 'Article ID is required' });
         
         const article = await articleRepository.getById(id);
-        if (!article) return respond(404, { message: 'Article not found' });
+        if (!article || (article.status !== ArticleStatus.PUBLISHED && !getAuthenticatedUser(event.headers))) {
+            return respond(404, { message: 'Article not found' });
+        }
 
         return withPublicCache(event, respond(200, article));
     } catch (error) {
@@ -1128,7 +1164,9 @@ export const getArticleBySlug: APIGatewayProxyHandlerV2 = async (event) => {
         if (!slug) return respond(400, { message: 'Article slug is required' });
         
         const article = await articleRepository.findBySlug(slug);
-        if (!article) return respond(404, { message: 'Article not found' });
+        if (!article || (article.status !== ArticleStatus.PUBLISHED && !getAuthenticatedUser(event.headers))) {
+            return respond(404, { message: 'Article not found' });
+        }
 
         return withPublicCache(event, respond(200, article));
     } catch (error) {
@@ -1198,7 +1236,7 @@ export const getArticleSharePreview: APIGatewayProxyHandlerV2 = async (event) =>
             ...(authorName ? { author: [{ '@type': 'Person', name: authorName }] } : {}),
             publisher: {
                 '@type': 'Organization',
-                name: 'Vidiyal24',
+                name: 'Star Light Lanka Media',
                 url: siteOrigin,
                 logo: { '@type': 'ImageObject', url: `${siteOrigin}/logo.jpg` },
             },
@@ -1229,7 +1267,7 @@ export const getArticleSharePreview: APIGatewayProxyHandlerV2 = async (event) =>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${escapeHtml(article.title)} | Vidiyal24</title>
+  <title>${escapeHtml(article.title)} | Star Light Lanka Media</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="canonical" href="${escapeHtml(articleUrl)}" />
   <meta property="og:type" content="article" />
@@ -1239,7 +1277,7 @@ export const getArticleSharePreview: APIGatewayProxyHandlerV2 = async (event) =>
   <meta property="og:url" content="${escapeHtml(articleUrl)}" />
   ${previewImage ? `<meta property="og:image" content="${escapeHtml(previewImage)}" />` : ''}
   ${previewImage ? `<meta property="og:image:secure_url" content="${escapeHtml(previewImage)}" />` : ''}
-  <meta property="og:site_name" content="Vidiyal24" />
+  <meta property="og:site_name" content="Star Light Lanka Media" />
   ${publishedTime ? `<meta property="article:published_time" content="${escapeHtml(publishedTime)}" />` : ''}
   ${modifiedTime ? `<meta property="article:modified_time" content="${escapeHtml(modifiedTime)}" />` : ''}
 ${articleTags}
@@ -1392,7 +1430,7 @@ export const getNewsSitemap: APIGatewayProxyHandlerV2 = async () => {
             `    <loc>${escapeHtml(`${siteOrigin}/article/${encodeURIComponent(article.slug)}`)}</loc>\n` +
             '    <news:news>\n' +
             '      <news:publication>\n' +
-            '        <news:name>Vidiyal24</news:name>\n' +
+            '        <news:name>Star Light Lanka Media</news:name>\n' +
             '        <news:language>ta</news:language>\n' +
             '      </news:publication>\n' +
             `      <news:publication_date>${toW3CDate(article.publishedAt)}</news:publication_date>\n` +
@@ -1439,6 +1477,20 @@ export const updateArticle: APIGatewayProxyHandlerV2 = async (event) => {
         if (!id) return respond(400, { message: 'Article ID is required' });
         
         const articleData = JSON.parse(event.body || '{}');
+        const actor = getAuthenticatedUser(event.headers);
+        if (actor?.role === UserRole.AUTHOR) {
+            const article = await articleRepository.getById(id);
+            if (!article) return respond(404, { message: 'Article not found' });
+            if (article.authorId !== actor.userId || article.status === ArticleStatus.PUBLISHED) {
+                return respond(403, { message: 'You cannot edit this article' });
+            }
+            for (const field of Object.keys(articleData)) {
+                if (!['title', 'summary', 'content', 'categoryId', 'tags', 'coverImageUrl', 'imageUrls', 'videoUrl'].includes(field)) {
+                    delete articleData[field];
+                }
+            }
+            articleData.status = ArticleStatus.PENDING_REVIEW;
+        }
         const updates = {
             ...articleData,
             updatedAt: new Date().toISOString()

@@ -1,11 +1,11 @@
-﻿{
-  "name": "kural-media-backend",
+{
+  "name": "starlight-media-backend",
   "version": "1.0.0",
-  "description": "Serverless backend for Kural Media",
+  "description": "Serverless backend for Starlight Media",
   "main": "handler.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "esbuild src/handlers.ts --bundle --platform=node --target=node20 --outdir=.esbuild/.build"
+    "build": "esbuild src/handlers.ts --bundle --platform=node --target=node22 --outdir=.esbuild/.build"
   },
   "author": "",
   "license": "ISC",
@@ -25,8 +25,7 @@
     "@aws-sdk/lib-dynamodb": "^3.588.0",
     "@aws-sdk/s3-request-presigner": "^3.908.0",
     "bcryptjs": "^3.0.2",
+    "jsonwebtoken": "^9.0.3",
     "uuid": "^9.0.1"
   }
 }
-
-

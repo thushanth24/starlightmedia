@@ -2,19 +2,15 @@ import { APIGatewayProxyEventV2, APIGatewayProxyResult, APIGatewayEventRequestCo
 import { verifyToken } from '../auth';
 import { UserRole } from '../types';
 
-// Extend the request context to include our custom authorizer
-declare module 'aws-lambda' {
-  interface APIGatewayEventRequestContextV2 {
-    authorizer?: {
-      user?: {
-        id: string;
-        email: string;
-        role: UserRole;
-      };
-      [key: string]: any;
+type AuthenticatedContext = APIGatewayEventRequestContextV2 & {
+  authorizer?: {
+    user?: {
+      id: string;
+      email: string;
+      role: UserRole;
     };
-  }
-}
+  };
+};
 
 type Handler = (event: APIGatewayProxyEventV2) => Promise<APIGatewayProxyResult>;
 
@@ -41,10 +37,10 @@ export const requireAuth = (handler: Handler, roles: UserRole[] = []) => {
       }
 
       // Create a new request context with the authorizer
-      const contextWithAuth: APIGatewayEventRequestContextV2 = {
+      const contextWithAuth: AuthenticatedContext = {
         ...event.requestContext,
         authorizer: {
-          ...event.requestContext.authorizer,
+          ...(event.requestContext as AuthenticatedContext).authorizer,
           user: {
             id: decoded.userId,
             email: decoded.email,

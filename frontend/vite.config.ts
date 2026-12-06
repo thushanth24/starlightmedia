@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
         host: '0.0.0.0',
         proxy: {
           '/api': {
-            target: 'https://5wur3kz8w0.execute-api.us-east-1.amazonaws.com',
+            target: 'https://8vxsh3u06d.execute-api.ap-south-1.amazonaws.com',
             changeOrigin: true,
             rewrite: (path) => path.replace(/^\/api/, '')
           }

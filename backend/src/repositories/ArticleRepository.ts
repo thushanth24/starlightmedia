@@ -17,7 +17,7 @@ export class ArticleRepository extends BaseRepository<Article> {
   private readonly MAX_ALL_LIMIT = 1000;
 
   private clampLimit(limit?: number): number {
-    if (!Number.isFinite(limit) || limit <= 0) return this.DEFAULT_LIMIT;
+    if (limit === undefined || !Number.isFinite(limit) || limit <= 0) return this.DEFAULT_LIMIT;
     return Math.min(Math.floor(limit), this.MAX_LIMIT);
   }
 
