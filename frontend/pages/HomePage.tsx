@@ -431,7 +431,7 @@ const HomePage: React.FC = () => {
       <div className="broadcast-ribbon">
         <div className="container mx-auto px-4 broadcast-ribbon-inner">
           <span className="broadcast-ribbon-label">NEWS UPDATE</span>
-          <span className="broadcast-ribbon-copy">STAR LIGHT LANKA MEDIA</span>
+          <span className="broadcast-ribbon-copy">Star Light Lanka Media</span>
           <span className="broadcast-ribbon-topics">NEWS <i /> REPORTS <i /> UPDATES</span>
         </div>
       </div>

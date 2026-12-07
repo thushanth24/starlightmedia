@@ -278,7 +278,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
  background: #030b18;
  background-image: url('/broadcast-map.svg'), linear-gradient(135deg, #020712, #071a35 58%, #020712);
  background-repeat: no-repeat;
- background-position: 35% center, center;
+ background-position: right 18px center, center;
  background-size: 330px auto, cover;
  border-bottom: 0 !important;
 }
@@ -289,19 +289,66 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
  pointer-events: none;
 }
 .brand-masthead .brand-logo-image { mix-blend-mode: screen; }
-.broadcast-title { display: flex; align-items: center; margin: 0 12px; transform: skewX(-15deg); font: italic 900 clamp(20px, 2.2vw, 32px)/1 Arial, sans-serif; white-space: nowrap; filter: drop-shadow(0 3px 7px #0007); }
-.broadcast-title span { display: block; padding: 9px 12px; }
+.broadcast-title { display: flex; align-items: center; margin: 0 12px; transform: none; font: italic 400 18px/1.2 Georgia, 'Times New Roman', serif; color: #aeb8c7; white-space: nowrap; filter: drop-shadow(0 2px 4px #0008); }
+.broadcast-title span { display: block; padding: 0; }
 .broadcast-title-news { color: #fff; background: #df001c; border-left: 5px solid #940014; }
 .broadcast-title-update { color: #030b18; background: #fff; border-right: 6px solid #df001c; }
 .brand-masthead a[href='/subscribe'] { color: #fff; border-color: #c20b29 !important; background: #ac081d; }
 .brand-masthead a:hover, .brand-masthead button:hover { color: #6cddff; }
 .brand-masthead + nav { border-top: 0 !important; border-bottom: 1px solid #1b3554; }
 .brand-masthead + nav a { font-size: 13px !important; }
-.broadcast-ribbon { background: #071326; color: #fff; border-bottom: 1px solid #173b5b; }
-.broadcast-ribbon-inner { display: flex; align-items: center; min-height: 42px; gap: 22px; }
-.broadcast-ribbon-label { align-self: stretch; display: flex; align-items: center; background: #d50920; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 10px 28px 10px 14px; font: italic 800 14px/1 Arial, sans-serif; }
-.broadcast-ribbon-copy { font: italic 700 13px/1.4 Arial, sans-serif; letter-spacing: .1em; }
-.broadcast-ribbon-topics { margin-left: auto; display: flex; gap: 18px; align-items: center; color: #c8d7e9; font: 700 12px/1 Arial, sans-serif; letter-spacing: .08em; }
+.broadcast-ribbon {
+  background: radial-gradient(ellipse at top center, #142d47, #071326 72%);
+  color: #fff;
+  border-bottom: 1px solid #173b5b;
+}
+.broadcast-ribbon-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 48px;
+  gap: 16px;
+}
+.broadcast-ribbon-label {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 10px 28px 10px 14px;
+  background: #d50920;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  font: italic 800 14px/1 Arial, sans-serif;
+  white-space: nowrap;
+}
+.broadcast-ribbon-copy {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  color: #f3f8ff;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(14px, 1.25vw, 19px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+}
+.broadcast-ribbon-copy::before,
+.broadcast-ribbon-copy::after {
+  content: '';
+  flex: none;
+  width: clamp(16px, 3vw, 42px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #63cbe8);
+}
+.broadcast-ribbon-copy::after { transform: scaleX(-1); }
+.broadcast-ribbon-topics { grid-column: 3; grid-row: 1; justify-self: end; display: flex; gap: 18px; align-items: center; color: #c8d7e9; font: 700 12px/1 Arial, sans-serif; letter-spacing: .08em; }
 .broadcast-ribbon-topics i, .broadcast-footer-strip i { width: 2px; height: 16px; background: #e10a2b; }
 .broadcast-home { background-image: linear-gradient(#061326 0, #102c48 220px, #edf2f7 560px); }
 .broadcast-home .rounded-lg { border-radius: 4px; }
@@ -315,17 +362,28 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .broadcast-footer-strip span { display: flex; align-items: center; gap: 20px; font-size: 13px; }
 .broadcast-footer .brand-logo-image { mix-blend-mode: screen; }
 .brand-subscribe:hover { background: #ad071a; }
-@media (max-width: 1100px) { .broadcast-title { font-size: 22px; margin: 0; } .broadcast-title span { padding: 9px; } }
+@media (max-width: 1100px) { .broadcast-title { font-size: 18px; margin: 0; } .broadcast-title span { padding: 0; } }
+@media (max-width: 1023px) { .broadcast-ribbon-topics { display: none; } }
 @media (max-width: 767px) {
  .brand-masthead { background-position: right center, center; background-size: 230px auto, cover; }
  .brand-masthead .brand-logo { width: 150px; }
  .broadcast-title { margin-left: auto; font-size: 15px; }
  .broadcast-title span { padding: 8px 6px; }
  .brand-masthead .ml-auto { margin-left: 0; }
- .broadcast-ribbon-inner { gap: 12px; }
- .broadcast-ribbon-topics { display: none; }
- .broadcast-ribbon-copy { font-size: 10px; letter-spacing: .04em; }
+ .broadcast-ribbon-inner { grid-template-columns: auto minmax(0, 1fr); min-height: 42px; gap: 8px; }
+ .broadcast-ribbon-label { font-size: 11px; padding-inline: 10px 19px; }
+ .broadcast-ribbon-copy { gap: 6px; font-size: clamp(11px, 2.8vw, 15px); letter-spacing: .065em; }
+ .broadcast-ribbon-copy::before, .broadcast-ribbon-copy::after { width: clamp(5px, calc((100vw - 320px) / 8), 22px); }
  .broadcast-footer-strip > div { flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding-top: 15px; padding-bottom: 15px; }
 }
 @media (max-width: 380px) { .brand-masthead .brand-logo { width: 120px; } .broadcast-title { font-size: 13px; } }
+
+/* Match the compact broadcast masthead used at tablet-sized widths. */
+@media (min-width: 768px) and (max-width: 900px) {
+ .brand-masthead > .container { height: 84px !important; gap: 1.5rem !important; }
+ .brand-masthead .brand-logo { width: 150px; height: 54px; }
+ .brand-masthead .ml-auto { display: none; }
+ .broadcast-title { font-size: 18px; margin: 0; }
+ .broadcast-title span { padding: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .anim-up > *, .anim-down > *, .ticker-run { animation: none !important; } }

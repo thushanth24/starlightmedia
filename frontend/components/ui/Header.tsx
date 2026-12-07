@@ -190,9 +190,8 @@ const Header: React.FC = () => {
             style={{ width: '1px', height: '36px', backgroundColor: '#e5e7eb' }} />
 
           {/* Tagline — fills space between logo and actions */}
-          <div className="broadcast-title" aria-label="News Update">
-            <span className="broadcast-title-news">NEWS</span>
-            <span className="broadcast-title-update">UPDATE</span>
+          <div className="broadcast-title" aria-label="Independent journalism in Tamil, for the world">
+            <span className="broadcast-title-tagline">Independent journalism in Tamil, for the world.</span>
           </div>
 
           {/* Actions — pushed right */}
