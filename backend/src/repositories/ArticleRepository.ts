@@ -120,7 +120,7 @@ export class ArticleRepository extends BaseRepository<Article> {
     await this.docClient.send(command);
   }
 
-  async queryByPublished(params: { status?: string; limit?: number; lastKey?: Record<string, any> }) {
+  async queryByPublished(params: { status?: string; limit?: number; lastKey?: Record<string, any>; ascending?: boolean }) {
     const statusValue = params.status ?? ArticleStatus.PUBLISHED;
     return this.query({
       indexName: 'publishedAt-index',
@@ -129,8 +129,47 @@ export class ArticleRepository extends BaseRepository<Article> {
       expressionAttributeValues: { ':status': statusValue },
       limit: this.clampLimit(params.limit),
       lastEvaluatedKey: params.lastKey,
-      scanIndexForward: false, // newest first
+      scanIndexForward: params.ascending ?? false,
     });
+  }
+
+  async queryByCategoryPublished(params: {
+    categoryId: string;
+    status: string;
+    limit?: number;
+    lastKey?: Record<string, any>;
+    ascending: boolean;
+  }) {
+    const projection = this.getListProjection();
+    const limit = this.clampLimit(params.limit);
+    const articles: Article[] = [];
+    let lastEvaluatedKey = params.lastKey;
+
+    // The index is ordered by publication time across all categories. Bound the
+    // work per request and return a continuation even for sparse categories.
+    for (let batch = 0; batch < 4; batch++) {
+      const page = await this.query({
+        indexName: 'publishedAt-index',
+        keyConditionExpression: '#status = :status',
+        filterExpression: 'categoryId = :categoryId',
+        expressionAttributeNames: projection.expressionAttributeNames,
+        expressionAttributeValues: { ':status': params.status, ':categoryId': params.categoryId },
+        projectionExpression: projection.projectionExpression,
+        limit: 100,
+        lastEvaluatedKey,
+        scanIndexForward: params.ascending,
+      });
+      articles.push(...page.items);
+      lastEvaluatedKey = page.lastEvaluatedKey;
+      if (articles.length > limit) {
+        // Resume after the last item returned so matches from this batch aren't skipped.
+        const { id, status, publishedAt } = articles[limit - 1];
+        return { items: articles.slice(0, limit), lastEvaluatedKey: { id, status, publishedAt } };
+      }
+      if (articles.length === limit || !lastEvaluatedKey) break;
+    }
+
+    return { items: articles, lastEvaluatedKey };
   }
 
   private getListProjection() {

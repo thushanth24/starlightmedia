@@ -6,6 +6,7 @@ import { fetchArticlesWithMeta, fetchCategories } from '../services/api';
 import ArticleCard from '../components/ui/ArticleCard';
 import { Article, Category } from '../types';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { compareArticlePublication } from '../lib/articleDate';
 
 const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -44,13 +45,7 @@ const CategoryPage: React.FC = () => {
         deduped.set(article.id, article);
       }
     }
-    return Array.from(deduped.values()).sort((a, b) => {
-      const toTs = (value?: string | null) => {
-        const ts = value ? Date.parse(value) : NaN;
-        return Number.isFinite(ts) ? ts : 0;
-      };
-      return toTs(b.createdAt) - toTs(a.createdAt);
-    });
+    return Array.from(deduped.values()).sort(compareArticlePublication);
   };
   
   useEffect(() => {
@@ -70,7 +65,7 @@ const CategoryPage: React.FC = () => {
         if (currentCategory) {
           const { items, lastEvaluatedKey, hasMore } = await fetchArticlesWithMeta({
             categoryId: currentCategory.id,
-            sortBy: 'createdAt',
+            sortBy: 'publishedAt',
             sortOrder: 'desc',
             limit: 20,
           });
@@ -94,7 +89,7 @@ const CategoryPage: React.FC = () => {
       setLoadingMore(true);
       const { items, lastEvaluatedKey, hasMore } = await fetchArticlesWithMeta({
         categoryId: category.id,
-        sortBy: 'createdAt',
+        sortBy: 'publishedAt',
         sortOrder: 'desc',
         limit: 20,
         lastEvaluatedKey: nextKey,
@@ -118,7 +113,7 @@ const CategoryPage: React.FC = () => {
       : { fullTitle: BASE_TITLE }
   );
 
-  const showEmptyState = initialLoadComplete && !loading && category && articles.length === 0;
+  const showEmptyState = initialLoadComplete && !loading && category && articles.length === 0 && !nextKey;
 
   if (initialLoadComplete && !loading && !category) {
     return <NotFoundPage />;
@@ -148,18 +143,6 @@ const CategoryPage: React.FC = () => {
               />
             ))}
           </div>
-          {nextKey && (
-            <div className="mt-8 flex justify-center">
-              <button
-                type="button"
-                onClick={loadMore}
-                disabled={loadingMore}
-                className="px-5 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold shadow hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {loadingMore ? 'Loading...' : 'Load more'}
-              </button>
-            </div>
-          )}
         </>
       ) : showEmptyState ? (
         <div className="text-center py-16">
@@ -169,6 +152,18 @@ const CategoryPage: React.FC = () => {
       ) : showSkeletons ? (
         renderCardSkeletons(8)
       ) : null}
+      {!loading && nextKey && (
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="px-5 py-2 rounded-md bg-blue-600 text-white text-sm font-semibold shadow hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

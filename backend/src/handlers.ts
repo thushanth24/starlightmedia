@@ -71,6 +71,19 @@ const respond = (statusCode: number, body: any, origin?: string) => ({
     body: JSON.stringify(body),
 });
 
+const validatePublicationDate = (value: unknown, status: ArticleStatus, now: number): string | undefined => {
+    const timestamp = typeof value === 'string' ? Date.parse(value) : NaN;
+    if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== value) {
+        return 'Enter a valid publication date and time.';
+    }
+    if (status === ArticleStatus.PUBLISHED && timestamp > now) {
+        return 'A published article must use the current time or an earlier date.';
+    }
+    if (status === ArticleStatus.SCHEDULED && timestamp <= now) {
+        return 'Choose a future time to schedule publication.';
+    }
+};
+
 // Mark successful anonymous GET responses as cacheable so browsers and any
 // CDN in front of the API can serve repeat reads without hitting Lambda.
 // Authenticated requests (dashboard views) are never marked cacheable.
@@ -582,11 +595,13 @@ export const createArticle: APIGatewayProxyHandlerV2 = async (event) => {
                 .filter((url: string) => url.length > 0)
             : [];
 
-        const publishedAt = status === ArticleStatus.PUBLISHED
-            ? (typeof payload.publishedAt === 'string' && payload.publishedAt.trim().length > 0
-                ? payload.publishedAt
-                : new Date().toISOString())
-            : null;
+        const now = Date.now();
+        let publishedAt: string | null = null;
+        if (status === ArticleStatus.PUBLISHED || status === ArticleStatus.SCHEDULED) {
+            publishedAt = payload.publishedAt ?? (status === ArticleStatus.PUBLISHED ? new Date(now).toISOString() : null);
+            const dateError = validatePublicationDate(publishedAt, status, now);
+            if (dateError) return respond(400, { message: dateError });
+        }
 
         const isAdvertisement = typeof payload.isAdvertisement === 'boolean'
             ? payload.isAdvertisement
@@ -722,20 +737,15 @@ const getArticlesImpl: APIGatewayProxyHandlerV2 = async (event) => {
         const wantsCreatedSort = !rawSortBy || sortBy === 'createdat';
         const wantsPublishedSort = sortBy === 'publishedat';
 
-        // Force category query; rely on the GSI for ordering. No scan fallback for category pages.
         if (categoryId) {
-            console.log("DEBUG: Forcing Category Query");
-
             const statusValue = resolvedStatuses[0] || ArticleStatus.PUBLISHED;
             const decodedKey = lastEvaluatedKey ? JSON.parse(decodeURIComponent(lastEvaluatedKey)) : undefined;
 
             try {
-                const { items, lastEvaluatedKey: newKey } = await articleRepository.queryByCategoryCreated({
-                    categoryId,
-                    status: statusValue,
-                    limit,
-                    lastKey: decodedKey,
-                });
+                const params = { categoryId, status: statusValue, limit, lastKey: decodedKey };
+                const { items, lastEvaluatedKey: newKey } = wantsPublishedSort
+                    ? await articleRepository.queryByCategoryPublished({ ...params, ascending: sortOrder === 'asc' })
+                    : await articleRepository.queryByCategoryCreated(params);
 
                 return respond(200, {
                     items,
@@ -824,6 +834,7 @@ const getArticlesImpl: APIGatewayProxyHandlerV2 = async (event) => {
                     status: statusValue,
                     limit,
                     lastKey: decodedKey,
+                    ascending: sortOrder === 'asc',
                 });
 
                 let filteredItems = items;
@@ -1478,7 +1489,19 @@ export const updateArticle: APIGatewayProxyHandlerV2 = async (event) => {
         
         const articleData = JSON.parse(event.body || '{}');
         const actor = getAuthenticatedUser(event.headers);
-        if (actor?.role === UserRole.AUTHOR) {
+        if (!actor) return respond(401, { message: 'Authentication required' });
+        const now = Date.now();
+        if (Object.prototype.hasOwnProperty.call(articleData, 'publishedAt')) {
+            if (actor.role !== UserRole.ADMIN && actor.role !== UserRole.EDITOR) {
+                return respond(403, { message: 'Only editors and admins can set publication dates.' });
+            }
+            if (articleData.status !== ArticleStatus.PUBLISHED && articleData.status !== ArticleStatus.SCHEDULED) {
+                return respond(400, { message: 'Choose whether to publish or schedule the article.' });
+            }
+            const dateError = validatePublicationDate(articleData.publishedAt, articleData.status, now);
+            if (dateError) return respond(400, { message: dateError });
+        }
+        if (actor.role === UserRole.AUTHOR) {
             const article = await articleRepository.getById(id);
             if (!article) return respond(404, { message: 'Article not found' });
             if (article.authorId !== actor.userId || article.status === ArticleStatus.PUBLISHED) {
@@ -1491,9 +1514,16 @@ export const updateArticle: APIGatewayProxyHandlerV2 = async (event) => {
             }
             articleData.status = ArticleStatus.PENDING_REVIEW;
         }
+        if (articleData.status === ArticleStatus.PUBLISHED && articleData.publishedAt === undefined) {
+            const existing = await articleRepository.getById(id);
+            if (!existing) return respond(404, { message: 'Article not found' });
+            if (existing.status !== ArticleStatus.PUBLISHED || !existing.publishedAt) {
+                articleData.publishedAt = new Date(now).toISOString();
+            }
+        }
         const updates = {
             ...articleData,
-            updatedAt: new Date().toISOString()
+            updatedAt: new Date(now).toISOString()
         };
         
         const updatedArticle = await articleRepository.update(id, updates);

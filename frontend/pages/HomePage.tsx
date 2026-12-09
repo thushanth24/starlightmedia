@@ -4,7 +4,7 @@ import ArticleCard, { ArticleCardProps } from '../components/ui/ArticleCard';
 import { fetchArticles, fetchArticlesWithMeta, fetchCategories } from '../services/api';
 import { Article, Category } from '../types';
 import { Clock, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowRight, Play } from 'lucide-react';
-import { formatArticleDate } from '../lib/articleDate';
+import { compareArticlePublication, formatArticleDate } from '../lib/articleDate';
 import { getImageUrl } from '../utils/imageUrl';
 import { getYouTubeThumbnailUrl } from '../utils/youtube';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -181,10 +181,6 @@ const AdBannerCarousel: React.FC<{ ads: Article[] }> = ({ ads }) => {
 };
 
 /* ── Utilities ──────────────────────────────────────────────────────────── */
-const ts     = (d?: string | null) => d ? new Date(d).getTime() : 0;
-const getUpd = (a: Article) => ts(a.updatedAt) || ts(a.createdAt);
-const getPub = (a: Article) => ts(a.publishedAt) || ts(a.createdAt);
-const byUpd  = (a: Article, b: Article) => getUpd(b) - getUpd(a) || getPub(b) - getPub(a);
 const dedup  = (arr: Article[]) => {
   const s = new Set<string>();
   return arr.filter(a => s.has(a.id) ? false : (s.add(a.id), true));
@@ -314,13 +310,13 @@ const HomePage: React.FC = () => {
           categories = [],
           adList     = [],
         ] = await Promise.all([
-          fetchArticlesWithMeta({ status: 'published', sortBy: 'createdAt', sortOrder: 'desc', limit: 20 }),
+          fetchArticlesWithMeta({ status: 'published', sortBy: 'publishedAt', sortOrder: 'desc', limit: 20 }),
           fetchCategories(),
           fetchArticles({ isAdvertisement: true, limit: 12 }),
         ]);
         if (!alive) return;
         setPubArticles(arts);
-        setOrdered(dedup(arts.filter((a: Article) => !a.isAdvertisement).sort(byUpd)));
+        setOrdered(dedup(arts.filter((a: Article) => !a.isAdvertisement).sort(compareArticlePublication)));
         setCats(categories);
         setAds((adList as Article[]).filter(a => a.isAdvertisement));
       } catch (e) { console.error(e); }
@@ -339,9 +335,9 @@ const HomePage: React.FC = () => {
         // uncapped fetch walks the whole table in serial round-trips. 100
         // newest articles are plenty to fill every home-page section.
         const { items: latest = [] } = await fetchArticlesWithMeta({
-          status: 'published', sortBy: 'createdAt', sortOrder: 'desc', fetchAllMax: 100,
+          status: 'published', sortBy: 'publishedAt', sortOrder: 'desc', fetchAllMax: 100,
         });
-        const sorted = dedup(latest.filter((a: Article) => !a.isAdvertisement).sort(byUpd));
+        const sorted = dedup(latest.filter((a: Article) => !a.isAdvertisement).sort(compareArticlePublication));
         if (alive) setOrdered(sorted);
       } catch (e) { console.error(e); }
       finally { if (alive) setRefreshing(false); }
@@ -354,7 +350,7 @@ const HomePage: React.FC = () => {
   /* derived */
   const feed = useMemo(() => {
     const base = ordered.length ? ordered : pubArticles.filter(a=>!a.isAdvertisement);
-    return dedup([...base].sort(byUpd));
+    return dedup([...base].sort(compareArticlePublication));
   }, [pubArticles, ordered]);
 
   const featuredArt = useMemo(() => pubArticles.filter(a=>!a.isAdvertisement&&a.isFeatured), [pubArticles]);
@@ -369,7 +365,7 @@ const HomePage: React.FC = () => {
     return [...wi,...ni].slice(0,4);
   }, [ads]);
   const byCat = useMemo(() =>
-    cats.map(c=>({ ...c, articles: feed.filter(a=>a.categoryId===c.id).sort(byUpd).slice(0,4) }))
+    cats.map(c=>({ ...c, articles: feed.filter(a=>a.categoryId===c.id).slice(0,4) }))
         .filter(c=>c.articles.length>0),
     [cats, feed]
   );

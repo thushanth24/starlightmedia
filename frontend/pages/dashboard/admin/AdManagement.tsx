@@ -171,8 +171,8 @@ const AdManagement: React.FC = () => {
 
     return (
         <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-3xl font-bold text-gray-800">Advertisement Management</h2>
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">Advertisement Management</h2>
                 <Button variant="primary" className="flex items-center" onClick={() => handleOpenModal()}>
                     <PlusCircle className="h-5 w-5 mr-2" /> New Advertisement
                 </Button>

@@ -30,6 +30,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
     { to: '/dashboard/admin/users', icon: Users, text: 'User Management' },
     { to: '/dashboard/admin/authors', icon: UserRoundPen, text: 'Authors' },
     { to: '/dashboard/admin/articles', icon: Newspaper, text: 'All Articles' },
+    { to: '/dashboard/editor/pending', icon: Clock, text: 'Pending Articles' },
+    { to: '/dashboard/editor/create', icon: PenSquare, text: 'New Article' },
     { to: '/dashboard/admin/categories', icon: Tag, text: 'Categories' },
     { to: '/dashboard/admin/newsletter', icon: Mails, text: 'Newsletter' },
     { to: '/dashboard/admin/ads', icon: BadgeDollarSign, text: 'Advertisements' },

@@ -62,9 +62,10 @@ const CreateArticle: React.FC = () => {
     const [videoUrl, setVideoUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-    const dashboardPath = user?.role === UserRole.EDITOR ? '/dashboard/editor' : '/dashboard/author';
+    const canPublish = user?.role === UserRole.EDITOR || user?.role === UserRole.ADMIN;
+    const dashboardPath = user?.role === UserRole.ADMIN ? '/dashboard/admin' : canPublish ? '/dashboard/editor' : '/dashboard/author';
     const [galleryImageFiles, setGalleryImageFiles] = useState<File[]>([]);
-    const [successState, setSuccessState] = useState<{ title: string; categoryName: string; isVideo: boolean } | null>(null);
+    const [successState, setSuccessState] = useState<{ id: string; title: string; categoryName: string; isVideo: boolean } | null>(null);
 
     useEffect(() => {
         Promise.all([fetchCategories(), fetchAuthors()])
@@ -182,7 +183,7 @@ const CreateArticle: React.FC = () => {
                 return;
             }
 
-            await createArticle(articleData);
+            const createdArticle = await createArticle(articleData);
             formRef.current?.reset();
             setContent('');
             setVideoUrl('');
@@ -190,6 +191,7 @@ const CreateArticle: React.FC = () => {
             setGalleryImageFiles([]);
             setSelectedAuthorId(user?.role === UserRole.AUTHOR ? user.id : '');
             setSuccessState({
+                id: createdArticle.id,
                 title: articleData.title,
                 categoryName: selectedCategory?.name || 'Selected category',
                 isVideo: hasVideo,
@@ -337,10 +339,10 @@ const CreateArticle: React.FC = () => {
                         <Button
                             type="button"
                             variant="primary"
-                            onClick={() => navigate(dashboardPath)}
+                            onClick={() => navigate(canPublish ? `/dashboard/editor/review/${successState.id}` : dashboardPath)}
                             className="w-full gap-2 rounded-full px-5 py-3 sm:w-auto"
                         >
-                            Go to dashboard
+                            {canPublish ? 'Review and publish' : 'Go to dashboard'}
                             <ArrowRight size={16} />
                         </Button>
                     </div>

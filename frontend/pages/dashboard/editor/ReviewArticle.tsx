@@ -115,7 +115,7 @@ const ReviewArticle: React.FC = () => {
                     <h3 className="text-xl font-bold mb-4 border-b pb-2">Review Actions</h3>
                     <div className="space-y-4">
                         <Button onClick={handleApprove} className="w-full bg-green-600 hover:bg-green-700">
-                            Approve & Schedule
+                            Approve & Publish
                         </Button>
                         <Button onClick={() => setIsRejectModalOpen(true)} variant="danger" className="w-full">
                             Reject
