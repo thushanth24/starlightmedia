@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const AboutUsPage: React.FC = () => {
@@ -8,11 +8,11 @@ const AboutUsPage: React.FC = () => {
     path: '/about',
   });
   return (
-    <div className="bg-white py-12">
+    <div className="bg-white py-8 sm:py-12">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-center text-gray-800 mb-4">About Star Light Lanka Media</h1>
-          <p className="text-lg text-center text-gray-600 mb-12">
+          <h1 className="text-2xl sm:text-4xl font-bold text-center text-gray-800 mb-4">About Star Light Lanka Media</h1>
+          <p className="text-base sm:text-lg text-center text-gray-600 mb-8 sm:mb-12">
             Your most trusted source for timely and unbiased news.
           </p>
 

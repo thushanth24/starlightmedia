@@ -42,26 +42,26 @@ const TrendingPage: React.FC = () => {
       <div className="border-b-2 border-[#d32f2f] pb-2 mb-6 flex items-center">
         <Flame className="h-8 w-8 mr-3 text-[#d32f2f]" />
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Trending Articles</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Trending Articles</h1>
           <p className="text-gray-500 mt-1">Our most read stories right now.</p>
         </div>
       </div>
       
-      <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="bg-white p-4 sm:p-6 rounded-lg shadow-md">
         <div className="space-y-6">
           {trendingArticles.map((article, index) => {
             const category = categories.find(c => c.id === article.categoryId);
             return (
-              <div key={article.id} className="grid grid-cols-12 gap-4 items-center border-b pb-6 last:border-b-0 last:pb-0">
-                <span className="col-span-1 text-3xl md:text-4xl font-bold text-gray-300 text-center">
+              <div key={article.id} className="grid grid-cols-12 gap-3 sm:gap-4 items-center border-b pb-5 sm:pb-6 last:border-b-0 last:pb-0">
+                <span className="col-span-2 sm:col-span-1 text-2xl sm:text-3xl md:text-4xl font-bold text-gray-300 text-center">
                   {index + 1}
                 </span>
-                <div className="col-span-3 md:col-span-2">
+                <div className="col-span-4 sm:col-span-3 md:col-span-2">
                   <Link to={`/article/${article.slug}`} className="relative block overflow-hidden rounded-md bg-gray-100">
                     <img
                       src={getYouTubeThumbnailUrl(article.videoUrl) || getImageUrl(article.coverImageUrl)}
                       alt={article.title}
-                      className="w-full h-24 object-cover"
+                      className="w-full h-20 sm:h-24 object-cover"
                     />
                     {getYouTubeThumbnailUrl(article.videoUrl) && (
                       <span className="absolute inset-0 flex items-center justify-center bg-black/10 text-white">
@@ -72,13 +72,13 @@ const TrendingPage: React.FC = () => {
                     )}
                   </Link>
                 </div>
-                <div className="col-span-8 md:col-span-9">
+                <div className="col-span-6 sm:col-span-8 md:col-span-9 min-w-0">
                   {category && (
                     <Link to={`/category/${category.slug}`} className="text-xs font-bold text-blue-700 uppercase hover:underline">
                       {category.name}
                     </Link>
                   )}
-                  <h3 className="text-lg font-bold mt-1 leading-tight">
+                  <h3 className="text-base sm:text-lg font-bold mt-1 leading-tight">
                     <Link to={`/article/${article.slug}`} className="text-gray-800 hover:text-blue-700 transition-colors">
                       {article.title}
                     </Link>

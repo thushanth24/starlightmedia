@@ -174,7 +174,7 @@ const Header: React.FC = () => {
     });
 
   return (
-    <header className="sticky top-0 z-50">
+    <header className="site-header sticky top-0 z-50">
 
       {/* ── BRAND BAR ── */}
       <div className="brand-masthead" style={{ borderBottom: '1px solid #f0ede8' }}>
@@ -209,11 +209,13 @@ const Header: React.FC = () => {
 
             {/* Search toggle */}
             <button
+              type="button"
               onClick={() => setSearchOpen(p => !p)}
               aria-label="Search"
-              className="hidden md:flex h-9 w-9 items-center justify-center text-gray-400 transition-colors hover:text-gray-900"
+              aria-expanded={searchOpen}
+              className="flex h-10 w-10 md:h-9 md:w-9 items-center justify-center text-gray-400 transition-colors hover:text-gray-900"
               style={{ border: '1px solid #e5e7eb' }}>
-              <Search size={15} />
+              <Search size={16} />
             </button>
 
             {user ? (
@@ -249,18 +251,19 @@ const Header: React.FC = () => {
 
             {/* Mobile hamburger */}
             <button
+              type="button"
               onClick={() => setIsMenuOpen(p => !p)}
               aria-label="Toggle menu" aria-expanded={isMenuOpen}
-              className="flex h-9 w-9 items-center justify-center text-gray-600 transition-colors hover:text-gray-900 md:hidden"
+              className="flex h-10 w-10 items-center justify-center text-gray-600 transition-colors hover:text-gray-900 md:hidden"
               style={{ border: '1px solid #e5e7eb' }}>
-              {isMenuOpen ? <X size={16} /> : <Menu size={16} />}
+              {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
 
         {/* Expanding search row */}
         {searchOpen && (
-          <div className="hidden md:block" style={{ borderTop: '1px solid #f0ede8' }}>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}>
             <form onSubmit={onSearch} className="container mx-auto px-4 py-2.5 flex items-center gap-3">
               <Search size={15} className="shrink-0 text-gray-400" />
               <input
@@ -269,10 +272,11 @@ const Header: React.FC = () => {
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 placeholder="Search articles, categories, topics…"
-                className="flex-1 py-1.5 text-sm text-gray-900 placeholder-gray-400 outline-none bg-transparent"
+                className="flex-1 py-1.5 text-sm text-white placeholder-gray-400 outline-none bg-transparent"
               />
               <button type="button" onClick={() => setSearchOpen(false)}
-                className="shrink-0 text-gray-400 transition-colors hover:text-gray-900">
+                aria-label="Close search"
+                className="shrink-0 p-1 text-gray-400 transition-colors hover:text-white">
                 <X size={15} />
               </button>
             </form>
@@ -286,7 +290,7 @@ const Header: React.FC = () => {
         aria-label="Main navigation"
       >
         <div className="container mx-auto px-4">
-          <div className="hidden items-center md:flex">
+          <div className="hidden items-center flex-wrap md:flex">
 
             {/* Trending */}
             <Link to="/trending"
@@ -375,7 +379,7 @@ const Header: React.FC = () => {
 
       {/* ── MOBILE MENU ── */}
       {isMenuOpen && (
-        <div className="md:hidden" style={{ backgroundColor: C.nav }}>
+        <div className="md:hidden" style={{ backgroundColor: C.nav, maxHeight: 'calc(100vh - 68px)', overflowY: 'auto' }}>
 
           {/* Search */}
           <form onSubmit={onSearch} className="flex items-center gap-3 px-4 py-3"
@@ -411,8 +415,13 @@ const Header: React.FC = () => {
 
           {renderMobile(visible)}
 
-          {/* Auth */}
+          {/* Auth & Subscribe */}
           <div className="p-4 flex flex-col gap-2" style={{ borderTop: `1px solid ${C.navBorder}` }}>
+            <Link to="/subscribe" onClick={() => setIsMenuOpen(false)}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold uppercase text-white transition-colors"
+              style={{ border: '1px solid #374151', letterSpacing: '0.08em' }}>
+              <Rss size={14} /> Subscribe
+            </Link>
             {user ? (
               <>
                 <Link to="/dashboard/admin" onClick={() => setIsMenuOpen(false)}

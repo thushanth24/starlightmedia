@@ -53,11 +53,11 @@ const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="broadcast-footer" style={{ backgroundColor: DARK, color: '#9ca3af', marginTop: '4rem', borderTop: '4px solid #00AEE8' }}>
+    <footer className="broadcast-footer mt-10 sm:mt-16" style={{ backgroundColor: DARK, color: '#9ca3af', borderTop: '4px solid #00AEE8' }}>
       <div className="broadcast-footer-strip">
         <div className="container mx-auto px-4"><strong>STAR LIGHT LANKA MEDIA</strong><span>NEWS <i /> REPORTS <i /> UPDATES</span></div>
       </div>
-      <div className="container mx-auto px-4 pt-14 pb-10">
+      <div className="container mx-auto px-4 pt-10 pb-8 sm:pt-14 sm:pb-10">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-4">
 
           {/* Brand */}

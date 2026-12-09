@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import Button from '../components/ui/Button';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { submitContactForm } from '../services/api';
@@ -34,15 +34,15 @@ const ContactUsPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-gray-50 py-12">
+    <div className="bg-gray-50 py-8 sm:py-12">
       <div className="container mx-auto px-4">
-        <div className="max-w-5xl mx-auto bg-white p-8 rounded-lg shadow-md">
-          <h1 className="text-4xl font-bold text-center text-gray-800 mb-4">Contact Us</h1>
-          <p className="text-lg text-center text-gray-600 mb-10">
+        <div className="max-w-5xl mx-auto bg-white p-5 sm:p-8 rounded-lg shadow-md">
+          <h1 className="text-2xl sm:text-4xl font-bold text-center text-gray-800 mb-4">Contact Us</h1>
+          <p className="text-base sm:text-lg text-center text-gray-600 mb-8 sm:mb-10">
             We'd love to hear from you. Please fill out the form below or reach out to us directly.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
             {/* Contact Form */}
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>

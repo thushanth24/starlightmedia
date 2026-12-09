@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import NotFoundPage from './NotFoundPage';
@@ -127,7 +127,7 @@ const CategoryPage: React.FC = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="border-b-2 border-[#d32f2f] pb-2 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
           {category?.name || (showSkeletons ? 'Loading category...' : 'Category')}
         </h1>
         <p className="text-gray-500 mt-1">

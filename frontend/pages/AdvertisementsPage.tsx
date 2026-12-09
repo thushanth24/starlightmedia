@@ -68,7 +68,7 @@ const AdvertisementsPage: React.FC = () => {
           <span className="inline-block uppercase tracking-wide text-xs font-semibold text-yellow-700 bg-yellow-100 px-3 py-1 rounded-full mb-3">
             Sponsored Content
           </span>
-          <h1 className="text-4xl font-extrabold text-gray-900 mb-3">Discover Our Featured Advertisements</h1>
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-gray-900 mb-3">Discover Our Featured Advertisements</h1>
           <p className="text-gray-600">
             Explore the latest promotions and sponsored stories from our partners.
           </p>

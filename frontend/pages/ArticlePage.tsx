@@ -159,7 +159,7 @@ const ArticlePage: React.FC = () => {
       <div style={{ backgroundColor: PAPER }} className="py-8 overflow-x-hidden">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <article className="lg:col-span-8 bg-white animate-pulse" style={{ padding: '2.5rem', borderTop: `3px solid #e5e7eb` }}>
+            <article className="lg:col-span-8 bg-white animate-pulse p-4 sm:p-8 lg:p-10" style={{ borderTop: `3px solid #e5e7eb` }}>
               <div className="space-y-5">
                 <div className="h-5 w-24 rounded" style={{ backgroundColor: '#e5e7eb' }} />
                 <div className="h-9 w-5/6 rounded" style={{ backgroundColor: '#e5e7eb' }} />
@@ -240,11 +240,11 @@ const ArticlePage: React.FC = () => {
   return (
     <div style={{ backgroundColor: PAPER }} className="overflow-x-hidden">
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-5 sm:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
           {/* ── Main article ── */}
-          <article className="lg:col-span-8 bg-white" style={{ padding: '2.5rem 2.5rem 3rem', borderTop: `3px solid ${CRIMSON}` }}>
+          <article className="lg:col-span-8 bg-white p-4 sm:p-8 lg:p-10" style={{ borderTop: `3px solid ${CRIMSON}` }}>
 
             {/* Category badge */}
             {category && (
@@ -468,7 +468,8 @@ const ArticlePage: React.FC = () => {
 
               <form
                 onSubmit={handleComment}
-                style={{ backgroundColor: PAPER, padding: '1.75rem', borderTop: `3px solid ${CRIMSON}` }}
+                className="p-4 sm:p-7"
+                style={{ backgroundColor: PAPER, borderTop: `3px solid ${CRIMSON}` }}
               >
                 <h4 className="font-editorial font-bold text-gray-900 mb-4" style={{ fontSize: '1.1rem' }}>
                   Leave a Comment
@@ -506,7 +507,7 @@ const ArticlePage: React.FC = () => {
 
             {/* Author card */}
             {author && (
-              <div className="bg-white" style={{ borderTop: `3px solid ${CRIMSON}`, padding: '1.5rem' }}>
+              <div className="bg-white p-4 sm:p-6" style={{ borderTop: `3px solid ${CRIMSON}` }}>
                 <p
                   className="font-black uppercase text-gray-400 mb-4"
                   style={{ fontSize: '10px', letterSpacing: '0.15em' }}
@@ -537,7 +538,7 @@ const ArticlePage: React.FC = () => {
 
             {/* Related articles */}
             {relatedArticles.length > 0 && (
-              <div className="bg-white" style={{ borderTop: `3px solid ${CRIMSON}`, padding: '1.5rem' }}>
+              <div className="bg-white p-4 sm:p-6" style={{ borderTop: `3px solid ${CRIMSON}` }}>
                 <p
                   className="font-black uppercase text-gray-400 mb-5"
                   style={{ fontSize: '10px', letterSpacing: '0.15em' }}

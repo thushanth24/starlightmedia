@@ -63,7 +63,7 @@ const SearchPage: React.FC = () => {
       <div className="border-b-2 border-[#d32f2f] pb-2 mb-6 flex items-center">
         <Search className="h-8 w-8 mr-3 text-gray-600" />
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Search Results</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Search Results</h1>
           {query && <p className="text-gray-500 mt-1">Showing results for: "{query}"</p>}
         </div>
       </div>

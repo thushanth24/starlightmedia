@@ -77,11 +77,11 @@ const AuthorPage: React.FC = () => {
 
   return (
     <div className="bg-gray-50">
-      <div className="container mx-auto px-4 py-12">
-        <div className="bg-white p-8 rounded-lg shadow-md mb-8 flex flex-col md:flex-row items-center gap-8">
-          <img src={getImageUrl(author.avatarUrl)} alt={author.name} className="h-32 w-32 rounded-full ring-4 ring-blue-100" />
+      <div className="container mx-auto px-4 py-8 sm:py-12">
+        <div className="bg-white p-5 sm:p-8 rounded-lg shadow-md mb-8 flex flex-col md:flex-row items-center text-center md:text-left gap-5 sm:gap-8">
+          <img src={getImageUrl(author.avatarUrl)} alt={author.name} className="h-24 w-24 sm:h-32 sm:w-32 rounded-full ring-4 ring-blue-100 object-cover shrink-0" />
           <div>
-            <h1 className="text-4xl font-bold text-gray-800">{author.name}</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold text-gray-800">{author.name}</h1>
             <p className="text-lg text-gray-600 mt-1">{author.role}</p>
             <p className="text-gray-700 mt-4 max-w-2xl">{author.bio || 'This author has not provided a bio yet.'}</p>
           </div>

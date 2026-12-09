@@ -15,13 +15,14 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
 
   return (
     <div 
-      className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+      className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4 overflow-y-auto"
       onClick={onClose}
       aria-modal="true"
       role="dialog"
     >
       <div 
-        className="bg-white rounded-lg shadow-xl w-full max-w-lg p-6 relative"
+        className="bg-white rounded-lg shadow-xl w-full max-w-lg p-4 sm:p-6 relative overflow-y-auto"
+        style={{ maxHeight: '90vh' }}
         onClick={(e) => e.stopPropagation()} // Prevent closing modal when clicking inside
       >
         <div className="flex justify-between items-center border-b pb-3 mb-4">

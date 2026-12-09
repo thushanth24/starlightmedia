@@ -17,6 +17,8 @@ html {
 html, body {
   background-color: #F4F8FA;
   color: #0A0A0A;
+  max-width: 100%;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -365,18 +367,20 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 1100px) { .broadcast-title { font-size: 18px; margin: 0; } .broadcast-title span { padding: 0; } }
 @media (max-width: 1023px) { .broadcast-ribbon-topics { display: none; } }
 @media (max-width: 767px) {
- .brand-masthead { background-position: right center, center; background-size: 230px auto, cover; }
- .brand-masthead .brand-logo { width: 150px; }
- .broadcast-title { margin-left: auto; font-size: 15px; }
- .broadcast-title span { padding: 8px 6px; }
- .brand-masthead .ml-auto { margin-left: 0; }
- .broadcast-ribbon-inner { grid-template-columns: auto minmax(0, 1fr); min-height: 42px; gap: 8px; }
- .broadcast-ribbon-label { font-size: 11px; padding-inline: 10px 19px; }
- .broadcast-ribbon-copy { gap: 6px; font-size: clamp(11px, 2.8vw, 15px); letter-spacing: .065em; }
+ .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; }
+ .site-main { padding-top: 68px; }
+ .brand-masthead { background-position: right center, center; background-size: 200px auto, cover; }
+ .brand-masthead > .container { height: 64px !important; gap: 0.75rem !important; }
+ .brand-masthead .brand-logo { width: 148px; height: 52px; }
+ .broadcast-title { display: none; }
+ .brand-masthead .ml-auto { margin-left: auto; }
+ .broadcast-ribbon-inner { grid-template-columns: auto minmax(0, 1fr); min-height: 40px; gap: 8px; }
+ .broadcast-ribbon-label { font-size: 11px; padding-inline: 10px 18px; }
+ .broadcast-ribbon-copy { gap: 6px; font-size: clamp(11px, 2.8vw, 15px); letter-spacing: .06em; max-width: 100%; overflow: hidden; }
  .broadcast-ribbon-copy::before, .broadcast-ribbon-copy::after { width: clamp(5px, calc((100vw - 320px) / 8), 22px); }
  .broadcast-footer-strip > div { flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding-top: 15px; padding-bottom: 15px; }
 }
-@media (max-width: 380px) { .brand-masthead .brand-logo { width: 120px; } .broadcast-title { font-size: 13px; } }
+@media (max-width: 380px) { .brand-masthead .brand-logo { width: 128px; height: 46px; } }
 
 /* Match the compact broadcast masthead used at tablet-sized widths. */
 @media (min-width: 768px) and (max-width: 900px) {
@@ -387,3 +391,24 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
  .broadcast-title span { padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .anim-up > *, .anim-down > *, .ticker-run { animation: none !important; } }
+
+/* Responsive ad banner aspect ratio */
+.ad-banner-stage {
+  aspect-ratio: 16 / 7;
+  min-height: 150px;
+}
+@media (min-width: 640px) {
+  .ad-banner-stage {
+    aspect-ratio: 21 / 6;
+    min-height: 0;
+  }
+}
+
+/* Mobile article content adjustments */
+@media (max-width: 639px) {
+  .article-content table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .article-content .ql-indent-1 { padding-left: 1.25em; }
+  .article-content .ql-indent-2 { padding-left: 2.5em; }
+  .article-content .ql-indent-3 { padding-left: 3.75em; }
+  .article-content blockquote { padding-left: 1rem; margin: 1.25em 0; }
+}

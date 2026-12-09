@@ -106,8 +106,8 @@ const AdBannerCarousel: React.FC<{ ads: Article[] }> = ({ ads }) => {
 
   return (
     <section className="rounded-lg bg-white shadow-sm overflow-hidden" style={{ border: `1px solid ${BORDER}`, borderTop: `3px solid #d1d5db` }}>
-      <div className="p-6">
-        <div className="mb-6 flex items-center justify-between" style={{ borderBottom: `1px solid #e5e7eb`, paddingBottom: '0.75rem' }}>
+      <div className="p-4 sm:p-6">
+        <div className="mb-4 sm:mb-6 flex items-center justify-between gap-2" style={{ borderBottom: `1px solid #e5e7eb`, paddingBottom: '0.75rem' }}>
           <div className="flex items-center gap-2">
             <h2 className="font-editorial font-bold text-gray-900" style={{ fontSize: '18px' }}>Advertisements</h2>
             <span className="font-black uppercase text-gray-400"
@@ -129,7 +129,7 @@ const AdBannerCarousel: React.FC<{ ads: Article[] }> = ({ ads }) => {
           )}
         </div>
 
-        <div className="relative overflow-hidden" style={{ aspectRatio: '21/6' }}>
+        <div className="relative overflow-hidden ad-banner-stage">
           {banners.map((a, i) => (
             <Link
               key={a.id}
@@ -145,7 +145,7 @@ const AdBannerCarousel: React.FC<{ ads: Article[] }> = ({ ads }) => {
                 loading="lazy"
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 p-4" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
+              <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,0.65))' }}>
                 <span className="font-black uppercase text-white/70" style={{ fontSize: '10px', letterSpacing: '0.12em' }}>
                   Sponsored
                 </span>
@@ -192,7 +192,7 @@ const dedup  = (arr: Article[]) => {
 
 /* ── Section heading ────────────────────────────────────────────────────── */
 const SectionH: React.FC<{ title: string; sub?: string; to?: string }> = ({ title, sub, to }) => (
-  <div className="mb-6 flex items-center justify-between" style={{ borderBottom: `1px solid #e5e7eb`, paddingBottom: '0.75rem' }}>
+  <div className="mb-4 sm:mb-6 flex items-center justify-between gap-2" style={{ borderBottom: `1px solid #e5e7eb`, paddingBottom: '0.75rem' }}>
     <div className="flex items-center gap-3">
       {/* Crimson accent mark */}
       <span aria-hidden="true" className="shrink-0" style={{ width: '4px', height: '20px', backgroundColor: CRIMSON, borderRadius: '2px' }} />
@@ -436,14 +436,14 @@ const HomePage: React.FC = () => {
         </div>
       </div>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="space-y-10">
+      <main className="container mx-auto px-4 py-5 sm:py-8">
+        <div className="space-y-6 sm:space-y-10">
 
           {/* ── Hero row ─────────────────────────────────────────────────── */}
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
             {/* Trending Now */}
-            <aside className="lg:col-span-3">
+            <aside className="order-2 lg:order-none lg:col-span-3">
               <div className="h-full flex flex-col rounded-lg bg-white shadow-sm overflow-hidden" style={{ border:`1px solid ${BORDER}`, borderTop: `3px solid ${CRIMSON}` }}>
                 <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom:`1px solid ${BORDER}`, flexShrink: 0 }}>
                   <h2 className="font-editorial font-bold text-gray-900"
@@ -476,7 +476,7 @@ const HomePage: React.FC = () => {
             </aside>
 
             {/* Featured hero */}
-            <div className="lg:col-span-6">
+            <div className="order-1 lg:order-none lg:col-span-6">
               {hero ? (
                 <div className="group card-hover h-full flex flex-col rounded-lg bg-white shadow-sm overflow-hidden transition-shadow duration-300 hover:shadow-xl" style={{ border:`1px solid ${BORDER}`, borderTop: `3px solid ${CRIMSON}` }}>
                   <div className="relative overflow-hidden">
@@ -511,7 +511,7 @@ const HomePage: React.FC = () => {
                       )}
                     </Link>
                   </div>
-                  <div className="flex flex-1 flex-col p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-6">
                     <h1 className="font-editorial font-bold text-gray-950 leading-tight mb-2.5"
                         style={{ fontSize:'clamp(1.25rem,2.5vw,1.65rem)' }}>
                       <Link to={`/article/${hero.slug}`} className="transition-colors hover:text-crimson">
@@ -538,7 +538,7 @@ const HomePage: React.FC = () => {
             </div>
 
             {/* Latest Updates */}
-            <aside className="lg:col-span-3">
+            <aside className="order-2 lg:order-none lg:col-span-3">
               <div className="h-full flex flex-col rounded-lg bg-white shadow-sm overflow-hidden" style={{ border:`1px solid ${BORDER}`, borderTop: `3px solid ${CRIMSON}` }}>
                 <div className="px-4 py-3" style={{ borderBottom:`1px solid ${BORDER}`, flexShrink: 0 }}>
                   <h2 className="font-editorial font-bold text-gray-900"
@@ -562,7 +562,7 @@ const HomePage: React.FC = () => {
 
           {/* ── Latest News ──────────────────────────────────────────────── */}
           <section className="rounded-lg bg-white shadow-sm overflow-hidden" style={{ border:`1px solid ${BORDER}`, borderTop:`3px solid ${CRIMSON}` }}>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <SectionH title="Latest News" sub="Most recent stories" to="/trending" />
               {shell&&!latestArts.length
                 ? <GridSkel n={6} cls="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" />
@@ -600,7 +600,7 @@ const HomePage: React.FC = () => {
                 ))
               : byCat.map(cat=>(
                   <section key={cat.id} className="rounded-lg bg-white shadow-sm overflow-hidden" style={{border:`1px solid ${BORDER}`, borderTop:`3px solid ${CRIMSON}`}}>
-                    <div className="p-6">
+                    <div className="p-4 sm:p-6">
                       <SectionH title={cat.name} to={`/category/${cat.slug}`} />
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                         {cat.articles.map(a=>(
@@ -615,7 +615,7 @@ const HomePage: React.FC = () => {
           {/* ── Sponsored ────────────────────────────────────────────────── */}
           {topAds.length > 0 && (
             <section className="rounded-lg bg-white shadow-sm overflow-hidden" style={{border:`1px solid ${BORDER}`, borderTop:`3px solid #d1d5db`}}>
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 <div className="mb-6 flex items-center justify-between" style={{ borderBottom:`1px solid #e5e7eb`, paddingBottom:'0.75rem' }}>
                   <div className="flex items-center gap-2">
                     <h2 className="font-editorial font-bold text-gray-900" style={{fontSize:'18px'}}>Sponsored</h2>

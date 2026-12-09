@@ -67,10 +67,10 @@ const AdvertisementPage: React.FC = () => {
   const hasContent = Boolean(advertisement.content?.trim());
 
   return (
-    <div className="bg-gray-50 min-h-screen py-10">
+    <div className="bg-gray-50 min-h-screen py-6 sm:py-10">
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="bg-white rounded-xl shadow-md overflow-hidden">
-          <div className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white px-6 py-4 flex items-center justify-between">
+          <div className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold uppercase tracking-wide">Sponsored Advertisement</span>
             {publishedDate && (
               <span className="text-xs bg-white/20 px-3 py-1 rounded-full">
@@ -83,17 +83,17 @@ const AdvertisementPage: React.FC = () => {
             <img
               src={getImageUrl(advertisement.coverImageUrl)}
               alt={advertisement.title}
-              className="w-full h-72 object-cover"
+              className="w-full h-48 sm:h-72 object-cover"
             />
           ) : (
-            <div className="w-full h-72 bg-gray-200 flex items-center justify-center text-gray-500 text-sm uppercase tracking-wide">
+            <div className="w-full h-48 sm:h-72 bg-gray-200 flex items-center justify-center text-gray-500 text-sm uppercase tracking-wide">
               Advertisement
             </div>
           )}
 
-          <div className="p-6 space-y-6">
+          <div className="p-4 sm:p-6 space-y-6">
             <div className="space-y-3">
-              <h1 className="text-3xl font-bold text-gray-900">{advertisement.title}</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{advertisement.title}</h1>
               <p className="text-lg text-gray-700">{advertisement.summary}</p>
             </div>
 

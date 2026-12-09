@@ -7,7 +7,7 @@ const MainLayout: React.FC = () => {
   return (
     <div className="flex flex-col min-h-screen bg-gray-100">
       <Header />
-      <main className="flex-grow">
+      <main className="site-main flex-grow">
         <Outlet />
       </main>
       <Footer />

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import Button from '../components/ui/Button';
 import { Mail } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -10,11 +10,11 @@ const AdvertisePage: React.FC = () => {
     path: '/advertise',
   });
   return (
-    <div className="bg-white py-12">
+    <div className="bg-white py-8 sm:py-12">
       <div className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-center text-gray-800 mb-4">Advertise With Us</h1>
-          <p className="text-lg text-center text-gray-600 mb-12">
+          <h1 className="text-2xl sm:text-4xl font-bold text-center text-gray-800 mb-4">Advertise With Us</h1>
+          <p className="text-base sm:text-lg text-center text-gray-600 mb-8 sm:mb-12">
             Reach a dedicated audience of informed readers.
           </p>
           
@@ -42,7 +42,7 @@ const AdvertisePage: React.FC = () => {
                 <dd className="mb-2">Reach our subscribers directly in their inbox with a placement in our daily or weekly newsletters.</dd>
             </dl>
 
-             <div className="mt-10 text-center bg-gray-50 p-8 rounded-lg">
+             <div className="mt-10 text-center bg-gray-50 p-5 sm:p-8 rounded-lg">
                 <h3 className="text-2xl font-bold">Ready to get started?</h3>
                 <p className="mt-2 mb-4">Contact our sales team to discuss your campaign and receive our media kit.</p>
                 <a href="/contact">

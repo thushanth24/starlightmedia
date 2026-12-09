@@ -30,11 +30,11 @@ const SubscribePage: React.FC = () => {
   };
 
   return (
-    <div className="bg-gray-100 py-16">
+    <div className="bg-gray-100 py-10 sm:py-16">
       <div className="container mx-auto px-4">
-        <div className="max-w-2xl mx-auto bg-white p-10 rounded-xl shadow-lg text-center">
-          <Mail className="mx-auto h-16 w-16 text-blue-600 mb-4" />
-          <h1 className="text-4xl font-bold text-gray-800">Stay Informed</h1>
+        <div className="max-w-2xl mx-auto bg-white p-6 sm:p-10 rounded-xl shadow-lg text-center">
+          <Mail className="mx-auto h-12 w-12 sm:h-16 sm:w-16 text-blue-600 mb-4" />
+          <h1 className="text-2xl sm:text-4xl font-bold text-gray-800">Stay Informed</h1>
           <p className="text-gray-600 mt-4 mb-8">
             Subscribe to our newsletter to receive the latest news, in-depth analysis, and exclusive content delivered directly to your inbox. Never miss a story that matters.
           </p>
