@@ -74,22 +74,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     
     const intervalId = window.setInterval(async () => {
       try {
-        // Get the current tokens
-        const currentTokens = JSON.parse(localStorage.getItem('authTokens') || '{}');
-        
-        // Call refreshToken without arguments since it uses the stored refresh token
-        const newToken = await refreshTokenApi();
-        
-        if (newToken) {
-          const newTokens = {
-            ...currentTokens,
-            token: newToken
-          };
-          
-          // Update auth tokens in state and storage
-          setAuthTokens(newTokens);
-          localStorage.setItem('authTokens', JSON.stringify(newTokens));
-        }
+        await refreshTokenApi();
       } catch (error) {
         console.error('Failed to refresh token', error);
       }

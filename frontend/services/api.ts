@@ -59,6 +59,7 @@ const apiRequest = async <T = void>(
   options: ApiRequestOptions = {}
 ): Promise<T> => {
   const token = getAuthToken();
+  const signedInUser = token ? localStorage.getItem('user') : null;
   const method = (options.method ?? 'GET').toUpperCase();
   const isMutation = !CACHEABLE_METHODS.has(method);
   const isCacheable = CACHEABLE_METHODS.has(method) && !options.skipCache;
@@ -97,38 +98,29 @@ const apiRequest = async <T = void>(
 
   const executeRequest = async (): Promise<T> => {
     try {
-      response = await fetch(url, {
+      const sendRequest = (requestHeaders: HeadersInit) => fetch(url, {
         ...options,
         method,
-        headers,
+        headers: requestHeaders,
         credentials: 'omit',
       });
-      
-      // Get response text for error handling
+      response = await sendRequest(headers);
       responseText = await response.text().catch(() => '');
-      
-      // Handle 401 Unauthorized (token expired or invalid)
-      if (response.status === 401) {
-        // Try to refresh token if this wasn't a refresh request
-        if (!endpoint.includes('/auth/refresh')) {
-          try {
-            const newToken = await refreshToken();
-            if (newToken) {
-              // Retry the original request with new token
-              return apiRequest<T>(endpoint, {
-                ...options,
-                headers: {
-                  ...headers,
-                  'Authorization': `Bearer ${newToken}`,
-                },
-              });
-            }
-          } catch (error) {
-            console.error('Token refresh failed', error);
-            throw new Error('Authentication refresh failed.');
-          }
+
+      // API Gateway's Lambda authorizer also returns 403 for expired tokens.
+      const gatewayDenied = response.status === 403 && response.headers.has('apigw-requestid')
+        && responseText.trim() === '{"message":"Forbidden"}';
+      if (token && !endpoint.startsWith('/auth/') && (response.status === 401 || gatewayDenied)) {
+        let renewedToken: string;
+        try {
+          if (localStorage.getItem('user') !== signedInUser) throw new Error('Session changed');
+          renewedToken = await refreshToken(token);
+          if (localStorage.getItem('user') !== signedInUser) throw new Error('Session changed');
+        } catch {
+          throw new Error('Your session could not be renewed. Sign in again and retry.');
         }
-        throw new Error('Authentication failed.');
+        response = await sendRequest({ ...headers, Authorization: `Bearer ${renewedToken}` });
+        responseText = await response.text().catch(() => '');
       }
 
       // Handle other error statuses
@@ -311,39 +303,45 @@ export const register = async (userData: {
   });
 };
 
-export const refreshToken = async (): Promise<string> => {
+let pendingRefresh: { storedTokens: string; request: Promise<string> } | undefined;
+
+export const refreshToken = async (rejectedToken?: string): Promise<string> => {
   const tokens = localStorage.getItem('authTokens');
   if (!tokens) {
     throw new Error('No refresh token available');
   }
 
-  try {
-    const { refreshToken } = JSON.parse(tokens);
+  const { token, refreshToken: storedRefreshToken } = JSON.parse(tokens);
+  if (pendingRefresh?.storedTokens === tokens) return pendingRefresh.request;
+  if (rejectedToken && typeof token === 'string' && token !== rejectedToken) {
+    // Another request renewed these credentials while this request was in flight.
+    return token;
+  }
+
+  const request = (async () => {
     const response = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      body: JSON.stringify({ refreshToken: storedRefreshToken }),
     });
 
     if (!response.ok) {
       throw new Error('Failed to refresh token');
     }
 
-    const data = await response.json();
-    
-    // Update stored tokens
-    const newTokens = {
-      token: data.token,
-      refreshToken: data.refreshToken,
-    };
-    
-    localStorage.setItem('authTokens', JSON.stringify(newTokens));
-    
-    return data.token;
-  } catch (error) {
-    console.error('Refresh token failed:', error);
-    throw error;
+    const { token: renewedToken, refreshToken: renewedRefreshToken }: AuthResponse = await response.json();
+    if (localStorage.getItem('authTokens') !== tokens) {
+      throw new Error('The signed-in session changed during renewal');
+    }
+    localStorage.setItem('authTokens', JSON.stringify({ token: renewedToken, refreshToken: renewedRefreshToken }));
+    return renewedToken;
+  })();
+  pendingRefresh = { storedTokens: tokens, request };
+  try {
+    return await request;
+  } finally {
+    if (pendingRefresh?.request === request) pendingRefresh = undefined;
   }
 };
 

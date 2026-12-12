@@ -113,8 +113,10 @@ const CategoryManagement: React.FC = () => {
             }
             handleCloseModal();
             await loadData(); // Refresh
-        } catch {
-            notifyError(`Failed to ${editingCategory ? 'update' : 'create'} category.`);
+        } catch (error) {
+            notifyError(error instanceof Error && error.message !== 'Forbidden'
+                ? error.message
+                : 'Category changes require an active admin session. Sign in again and retry.');
         }
     };
 
