@@ -93,6 +93,7 @@ export abstract class BaseRepository<T> {
   }
 
   public async scan(params: {
+    consistentRead?: boolean;
     filterExpression?: string;
     expressionAttributeValues?: Record<string, any>;
     expressionAttributeNames?: Record<string, string>;
@@ -101,6 +102,7 @@ export abstract class BaseRepository<T> {
     lastEvaluatedKey?: Record<string, any>;
   } = {}): Promise<{ items: T[]; lastEvaluatedKey?: Record<string, any> }> {
     const {
+      consistentRead,
       filterExpression,
       expressionAttributeValues,
       expressionAttributeNames,
@@ -114,6 +116,7 @@ export abstract class BaseRepository<T> {
 
     const command = new ScanCommand({
       TableName: this.tableName,
+      ...(consistentRead && { ConsistentRead: true }),
       ...(filterExpression ? { FilterExpression: filterExpression } : {}),
       ...(hasValues ? { ExpressionAttributeValues: expressionAttributeValues } : {}),
       ...(hasNames ? { ExpressionAttributeNames: expressionAttributeNames } : {}),

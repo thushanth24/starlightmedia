@@ -1697,8 +1697,8 @@ const isValidHeaderOrder = (value: unknown): value is number | null =>
 
 export const getCategories: APIGatewayProxyHandlerV2 = async (event) => {
     try {
-        const { items } = await categoryRepository.scan({});
-        const showInHeaderParam = event.queryStringParameters?.showInHeader;
+        const { view, showInHeader: showInHeaderParam } = event.queryStringParameters ?? {};
+        const { items } = await categoryRepository.scan({ consistentRead: view === 'admin' });
 
         const normalizedParam = typeof showInHeaderParam === 'string'
             ? showInHeaderParam.trim().toLowerCase()
@@ -1714,8 +1714,15 @@ export const getCategories: APIGatewayProxyHandlerV2 = async (event) => {
             ? items
             : items.filter(category => (category.showInHeader ?? true) === filterValue);
 
-        // Categories change rarely; let clients cache them longer.
-        return withPublicCache(event, respond(200, categories), 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600');
+        const response = respond(200, categories);
+        if (view === 'admin') {
+            response.headers['Cache-Control'] = 'no-store';
+            return response;
+        }
+        const cacheControl = view === 'header'
+            ? 'public, max-age=0, s-maxage=30, must-revalidate'
+            : 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600';
+        return withPublicCache(event, response, cacheControl);
     } catch (error) {
         console.error('Error fetching categories:', error);
         return respond(500, { message: 'Failed to fetch categories' });

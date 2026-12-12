@@ -55,7 +55,7 @@ const Header: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
-    fetchCategories()
+    fetchCategories({ view: 'header' })
       .then(r => {
         const cats = Array.isArray(r) ? r as Category[] : ((r as any)?.categories ?? []);
         if (alive) setCategories(cats);

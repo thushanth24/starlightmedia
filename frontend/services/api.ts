@@ -716,14 +716,18 @@ export const updateFeaturedStatus = async (updates: { articleId: string, isFeatu
 };
 
 // --- CATEGORIES ---
-export const fetchCategories = async (params?: { showInHeader?: boolean }): Promise<Category[]> => {
+export const fetchCategories = async (params?: { showInHeader?: boolean; view?: 'admin' | 'header' }): Promise<Category[]> => {
     const query = new URLSearchParams();
     if (typeof params?.showInHeader === 'boolean') {
         query.set('showInHeader', String(params.showInHeader));
     }
+    if (params?.view) query.set('view', params.view);
 
     const endpoint = query.toString() ? `/categories?${query.toString()}` : '/categories';
-    return apiRequest<Category[]>(endpoint);
+    return apiRequest<Category[]>(endpoint, {
+        skipCache: params?.view !== undefined,
+        cache: params?.view === 'admin' ? 'no-store' : undefined,
+    });
 };
 
 export const createCategory = async (catData: {
