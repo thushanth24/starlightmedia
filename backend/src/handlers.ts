@@ -1692,6 +1692,9 @@ export const updateFeaturedStatus: APIGatewayProxyHandlerV2 = async (event) => {
 };
 
 // --- CATEGORIES ---
+const isValidHeaderOrder = (value: unknown): value is number | null =>
+    value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value > 0);
+
 export const getCategories: APIGatewayProxyHandlerV2 = async (event) => {
     try {
         const { items } = await categoryRepository.scan({});
@@ -1727,6 +1730,11 @@ export const createCategory: APIGatewayProxyHandlerV2 = async (event) => {
         const description = typeof payload.description === 'string'
             ? payload.description.trim()
             : undefined;
+        const { headerOrder } = payload;
+        if (headerOrder !== undefined && !isValidHeaderOrder(headerOrder)) {
+            return respond(400, { message: 'Header order must be a positive whole number or null' });
+        }
+
         let showInHeader = true;
         const { provided: parentProvided, value: normalizedParentValue } = normalizeParentCategoryId(payload.parentCategoryId);
 
@@ -1775,6 +1783,7 @@ export const createCategory: APIGatewayProxyHandlerV2 = async (event) => {
             slug,
             description,
             showInHeader,
+            ...(headerOrder !== undefined ? { headerOrder } : {}),
             ...(parentProvided ? { parentCategoryId: normalizedParentValue ?? null } : { parentCategoryId: null }),
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -1846,6 +1855,13 @@ export const updateCategory: APIGatewayProxyHandlerV2 = async (event) => {
             } else if (normalized === 'false') {
                 updates.showInHeader = false;
             }
+        }
+
+        if (payload.headerOrder !== undefined) {
+            if (!isValidHeaderOrder(payload.headerOrder)) {
+                return respond(400, { message: 'Header order must be a positive whole number or null' });
+            }
+            updates.headerOrder = payload.headerOrder;
         }
 
         const parentNormalization = normalizeParentCategoryId(payload.parentCategoryId);

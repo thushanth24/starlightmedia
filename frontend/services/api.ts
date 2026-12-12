@@ -733,6 +733,7 @@ export const createCategory = async (catData: {
     slug: string;
     description?: string;
     showInHeader?: boolean;
+    headerOrder?: number | null;
     parentCategoryId?: string | null;
 }): Promise<Category> => {
     return apiRequest<Category>('/categories', {

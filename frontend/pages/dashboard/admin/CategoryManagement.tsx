@@ -43,6 +43,7 @@ const CategoryManagement: React.FC = () => {
     const [name, setName] = useState('');
     const [slug, setSlug] = useState('');
     const [showInHeader, setShowInHeader] = useState(true);
+    const [headerOrder, setHeaderOrder] = useState('');
     const [parentCategoryId, setParentCategoryId] = useState<string | null>(null);
     const [headerSelections, setHeaderSelections] = useState<Record<string, boolean>>({});
     const [savingHeader, setSavingHeader] = useState(false);
@@ -73,6 +74,7 @@ const CategoryManagement: React.FC = () => {
 
     const handleOpenModal = (category: Category | null = null) => {
         setEditingCategory(category);
+        setHeaderOrder(category?.headerOrder?.toString() ?? '');
         if (category) {
             setName(category.name);
             setSlug(category.slug);
@@ -96,11 +98,18 @@ const CategoryManagement: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const order = headerOrder === '' ? null : Number(headerOrder);
+        if (order !== null && (!Number.isSafeInteger(order) || order < 1)) {
+            notifyError('Header order must be a positive whole number.');
+            return;
+        }
+
+        const categoryData = { name, slug, showInHeader, headerOrder: order, parentCategoryId };
         try {
             if (editingCategory) {
-                await updateCategory(editingCategory.id, { name, slug, showInHeader, parentCategoryId: parentCategoryId ?? null });
+                await updateCategory(editingCategory.id, categoryData);
             } else {
-                await createCategory({ name, slug, showInHeader, parentCategoryId: parentCategoryId ?? null });
+                await createCategory(categoryData);
             }
             handleCloseModal();
             await loadData(); // Refresh
@@ -208,16 +217,17 @@ const CategoryManagement: React.FC = () => {
                             <th className="p-4 font-semibold">Slug</th>
                             <th className="p-4 font-semibold">Parent</th>
                             <th className="p-4 font-semibold">In Header</th>
+                            <th className="p-4 font-semibold">Header Order</th>
                             <th className="p-4 font-semibold">Article Count</th>
                             <th className="p-4 font-semibold">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan={6} className="p-8"><LoadingSpinner label="Loading categories..." className="py-0" /></td></tr>
+                            <tr><td colSpan={7} className="p-8"><LoadingSpinner label="Loading categories..." className="py-0" /></td></tr>
                         ) : categories.length === 0 ? (
                             <tr>
-                                <td colSpan={6} className="p-6 text-center text-gray-500">
+                                <td colSpan={7} className="p-6 text-center text-gray-500">
                                     No categories found. Create a category to get started.
                                 </td>
                             </tr>
@@ -239,6 +249,7 @@ const CategoryManagement: React.FC = () => {
                                         {(headerSelections[category.id] ?? true) ? 'Shown in header' : 'Hidden from header'}
                                     </label>
                                 </td>
+                                <td className="p-4 text-gray-600">{category.headerOrder ?? '—'}</td>
                                 <td className="p-4 text-gray-600">{getArticleCount(category.id)}</td>
                                 <td className="p-4 space-x-2">
                                     <Button size="sm" variant="ghost" className="text-blue-600 hover:bg-blue-50" onClick={() => handleOpenModal(category)}>
@@ -305,6 +316,24 @@ const CategoryManagement: React.FC = () => {
                                 Toggle to include this category in the primary navigation bar.
                             </p>
                         </div>
+                    </div>
+                    <div>
+                        <label htmlFor="cat-header-order" className="block text-sm font-medium text-gray-700">
+                            Header order
+                        </label>
+                        <input
+                            id="cat-header-order"
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={headerOrder}
+                            onChange={e => setHeaderOrder(e.target.value)}
+                            aria-describedby="cat-header-order-help"
+                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"
+                        />
+                        <p id="cat-header-order-help" className="mt-1 text-sm text-gray-500">
+                            Lower numbers appear first among categories with the same parent. Leave blank to list this category after numbered ones.
+                        </p>
                     </div>
                     <div className="flex justify-end space-x-3 pt-4">
                         <Button type="button" variant="secondary" onClick={handleCloseModal}>Cancel</Button>

@@ -31,7 +31,11 @@ const buildCategoryTree = (items: Category[]): CategoryNode[] => {
     if (pid && map.has(pid)) map.get(pid)!.children.push(node);
     else roots.push(node);
   });
-  return roots;
+  const compareHeaderOrder = (a: Category, b: Category) =>
+    (a.headerOrder ?? Number.MAX_VALUE) - (b.headerOrder ?? Number.MAX_VALUE);
+
+  map.forEach(node => node.children.sort(compareHeaderOrder));
+  return roots.sort(compareHeaderOrder);
 };
 
 const Header: React.FC = () => {

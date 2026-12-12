@@ -69,6 +69,7 @@ export interface Category {
   slug: string;
   description?: string;
   showInHeader?: boolean;
+  headerOrder?: number | null;
   parentCategoryId?: string | null;
   createdAt?: string;
   updatedAt?: string;
