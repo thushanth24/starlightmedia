@@ -286,10 +286,19 @@ export interface AuthResponse {
 }
 
 export const apiLogin = async (credentials: LoginRequest): Promise<AuthResponse> => {
-  return apiRequest<AuthResponse>('/auth/login', {
+  const options = {
     method: 'POST',
     body: JSON.stringify(credentials),
-  });
+    skipErrorLog: true,
+  };
+  try {
+    return await apiRequest<AuthResponse>('/auth/login', options);
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status === undefined || status < 500 || status >= 600) throw error;
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return apiRequest<AuthResponse>('/auth/login', options);
+  }
 };
 
 export const register = async (userData: { 
@@ -414,6 +423,14 @@ export const updateUser = async (userId: string, userData: UpdateUserPayload): P
     });
 };
 
+export const changePassword = async (userId: string, currentPassword: string, newPassword: string): Promise<void> => {
+    const result = await apiRequest<{ passwordChanged?: boolean }>(`/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (!result.passwordChanged) throw new Error('The server did not confirm the password change.');
+};
+
 export const deleteUser = async (userId: string): Promise<void> => {
     await apiRequest(`/users/${userId}`, { method: 'DELETE' });
 };
@@ -457,7 +474,7 @@ interface FetchArticlesParams {
   page?: number | string;
   pageSize?: number | string;
   lastEvaluatedKey?: string;
-  sortBy?: 'createdAt' | 'updatedAt' | 'publishedAt' | 'title';
+  sortBy?: 'createdAt' | 'updatedAt' | 'publishedAt' | 'title' | 'views';
   sortOrder?: 'asc' | 'desc';
   query?: string;
   /** Max items to retrieve when fetchAll mode is triggered (defaults to MAX_FETCH_ALL_ITEMS) */
@@ -498,7 +515,7 @@ export const fetchArticlesWithMeta = async (
       };
     }
 
-    const allItems: Article[] = [];
+    const allItems: ArticleApiResponse[] = [];
     const maxItems = typeof params.fetchAllMax === 'number' && params.fetchAllMax > 0
       ? params.fetchAllMax
       : MAX_FETCH_ALL_ITEMS;

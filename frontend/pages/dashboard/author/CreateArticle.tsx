@@ -8,7 +8,7 @@ import { Category, ArticleStatus, User, UserRole } from '../../../types';
 import { useAuth } from '../../../hooks/useAuth';
 import RichTextEditor from '../../../components/ui/RichTextEditor';
 import { getYouTubeVideoId, getYouTubeWatchUrl } from '../../../utils/youtube';
-import { notifyError } from '../../../utils/notify';
+import { notifyError, notifySuccess } from '../../../utils/notify';
 
 const buildContentWithGalleryMetadata = (html: string, galleryUrls: string[]): string => {
     if (!html) {
@@ -85,6 +85,9 @@ const CreateArticle: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (isSubmitting) return;
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        const isDraft = submitter?.getAttribute('value') === 'draft';
         setIsSubmitting(true);
         
         try {
@@ -159,7 +162,7 @@ const CreateArticle: React.FC = () => {
                 categoryId: formData.get('category') as string,
                 tags: (formData.get('tags') as string).split(',').map(tag => tag.trim()),
                 authorId: selectedAuthorId,
-                status: ArticleStatus.PENDING_REVIEW,
+                status: isDraft ? ArticleStatus.DRAFT : ArticleStatus.PENDING_REVIEW,
                 coverImageUrl: coverImageUrl,
                 imageUrls: galleryImageUrls,
                 videoUrl: normalizedVideoUrl || undefined,
@@ -177,13 +180,23 @@ const CreateArticle: React.FC = () => {
                 return;
             }
 
-            if (!hasVideo && (!articleData.summary || !content)) {
+            if (!isDraft && !hasVideo && (!articleData.summary || !content)) {
                 notifyError('Summary and Content are required unless you provide a YouTube link.');
                 setIsSubmitting(false);
                 return;
             }
 
             const createdArticle = await createArticle(articleData);
+            if (isDraft) {
+                if (createdArticle.status !== ArticleStatus.DRAFT) {
+                    throw new Error('The server did not save this article as a draft.');
+                }
+                notifySuccess('Draft saved.');
+                navigate(canPublish
+                    ? '/dashboard/editor/articles?status=Draft'
+                    : `/dashboard/author/edit/${createdArticle.id}`);
+                return;
+            }
             formRef.current?.reset();
             setContent('');
             setVideoUrl('');
@@ -198,7 +211,7 @@ const CreateArticle: React.FC = () => {
             });
         } catch (error) {
             console.error('Failed to create article:', error);
-            notifyError('An error occurred while submitting the article.');
+            notifyError(error instanceof Error ? error.message : 'Failed to save the article.');
         } finally {
             setIsSubmitting(false);
         }
@@ -285,10 +298,10 @@ const CreateArticle: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-4">
                     <Button type="button" variant="secondary" onClick={() => navigate(dashboardPath)} disabled={isSubmitting}>Cancel</Button>
-                    <Button type="button" variant="ghost" disabled={isSubmitting}>Save as Draft</Button>
                     <Button type="submit" variant="primary" disabled={isSubmitting}>
                         {isSubmitting ? 'Submitting...' : 'Submit for Review'}
                     </Button>
+                    <Button type="submit" value="draft" variant="ghost" disabled={isSubmitting}>Save as Draft</Button>
                 </div>
             </form>
         </div>

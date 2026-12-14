@@ -13,6 +13,7 @@ interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  updateProfile: (profile: User) => void;
   isAuthenticated: boolean;
 }
 
@@ -105,8 +106,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       return false;
     } catch (error) {
-      console.error('Login failed', error);
-      return false;
+      if ((error as { status?: number }).status === 401) return false;
+      throw error;
     }
   };
 
@@ -134,6 +135,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user, 
     login, 
     logout, 
+    updateProfile: (profile: User) => {
+      setUser(profile);
+      localStorage.setItem('user', JSON.stringify(profile));
+    },
     isAuthenticated: !!user 
   };
 

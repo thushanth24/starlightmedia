@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
-import { uploadFileToS3, updateUser } from '../../../services/api';
+import { changePassword, uploadFileToS3, updateUser } from '../../../services/api';
 import { notifyError, notifySuccess } from '../../../utils/notify';
 
 const AuthorProfileSettings: React.FC = () => {
-    const { user, login } = useAuth(); // Using login to refresh context
+    const { user, updateProfile, logout } = useAuth();
+    const navigate = useNavigate();
     
     const [name, setName] = useState(user?.name || '');
     const [bio, setBio] = useState(user?.bio || '');
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [changingPassword, setChangingPassword] = useState(false);
 
     const handleProfileUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -23,8 +26,7 @@ const AuthorProfileSettings: React.FC = () => {
             }
             
             const updatedUser = await updateUser(user.id, { name, bio, avatarUrl });
-            // Re-login to update the user context everywhere
-            await login(updatedUser.email);
+            updateProfile(updatedUser);
 
             notifySuccess('Profile updated successfully.');
         } catch (error) {
@@ -35,9 +37,27 @@ const AuthorProfileSettings: React.FC = () => {
         }
     };
     
-    const handlePasswordChange = (e: React.FormEvent) => {
+    const handlePasswordChange = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        notifySuccess('Password changed successfully! (mock)');
+        if (!user || changingPassword) return;
+        const fields = new FormData(e.currentTarget);
+        const currentPassword = String(fields.get('currentPassword') ?? '');
+        const newPassword = String(fields.get('newPassword') ?? '');
+        if (newPassword !== fields.get('confirmPassword')) {
+            notifyError('The new passwords do not match.');
+            return;
+        }
+        setChangingPassword(true);
+        try {
+            await changePassword(user.id, currentPassword, newPassword);
+            await logout();
+            navigate('/login', { replace: true });
+            notifySuccess('Password changed. Sign in with your new password.');
+        } catch (error) {
+            notifyError(error instanceof Error ? error.message : 'Failed to change password.');
+        } finally {
+            setChangingPassword(false);
+        }
     };
 
     return (
@@ -73,18 +93,18 @@ const AuthorProfileSettings: React.FC = () => {
                 <form onSubmit={handlePasswordChange} className="space-y-6 max-w-lg">
                     <div>
                         <label htmlFor="current-password"  className="block text-sm font-medium text-gray-700">Current Password</label>
-                        <input type="password" id="current-password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+                        <input type="password" id="current-password" name="currentPassword" autoComplete="current-password" required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                     <div>
                         <label htmlFor="new-password"  className="block text-sm font-medium text-gray-700">New Password</label>
-                        <input type="password" id="new-password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+                        <input type="password" id="new-password" name="newPassword" autoComplete="new-password" minLength={8} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                     <div>
                         <label htmlFor="confirm-password"  className="block text-sm font-medium text-gray-700">Confirm New Password</label>
-                        <input type="password" id="confirm-password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+                        <input type="password" id="confirm-password" name="confirmPassword" autoComplete="new-password" minLength={8} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
                     </div>
                     <div className="flex justify-end">
-                        <Button type="submit">Update Password</Button>
+                        <Button type="submit" disabled={changingPassword}>{changingPassword ? 'Updating...' : 'Update Password'}</Button>
                     </div>
                 </form>
             </div>

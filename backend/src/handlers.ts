@@ -387,6 +387,21 @@ export const updateUser: APIGatewayProxyHandlerV2 = async (event) => {
     try {
         const userData = JSON.parse(event.body || '{}');
         const actor = getAuthenticatedUser(event.headers);
+        if (Object.prototype.hasOwnProperty.call(userData, 'newPassword')) {
+            if (actor?.userId !== id) return respond(403, { message: 'You can only change your own password.' });
+            const { currentPassword, newPassword } = userData;
+            if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' ||
+                newPassword.length < 8 || Buffer.byteLength(newPassword) > 72 || newPassword === currentPassword) {
+                return respond(400, { message: 'Choose a different password of at least 8 characters and at most 72 UTF-8 bytes.' });
+            }
+            const user = await userRepository.findById(id);
+            if (!user?.password || !await comparePasswords(currentPassword, user.password)) {
+                return respond(400, { message: 'The current password is incorrect.' });
+            }
+            const changed = await userRepository.changePassword(id, user.password, await bcrypt.hash(newPassword, 10));
+            if (!changed) return respond(409, { message: 'Your password changed. Sign in again and retry.' });
+            return respond(200, { passwordChanged: true });
+        }
         if (actor?.role !== UserRole.ADMIN) {
             for (const field of Object.keys(userData)) {
                 if (!['name', 'bio', 'avatarUrl'].includes(field)) delete userData[field];
@@ -526,19 +541,23 @@ export const refreshToken: APIGatewayProxyHandlerV2 = async (event) => {
 export const createArticle: APIGatewayProxyHandlerV2 = async (event) => {
     try {
         const payload = JSON.parse(event.body || '{}');
+        const actor = getAuthenticatedUser(event.headers);
 
         const title = typeof payload.title === 'string' ? payload.title.trim() : '';
         const summary = typeof payload.summary === 'string' ? payload.summary.trim() : '';
         const content = typeof payload.content === 'string' ? payload.content.trim() : '';
         const categoryId = typeof payload.categoryId === 'string' ? payload.categoryId.trim() : '';
-        const authorId = typeof payload.authorId === 'string' ? payload.authorId.trim() : '';
+        const authorId = actor?.role === UserRole.AUTHOR
+            ? actor.userId
+            : typeof payload.authorId === 'string' ? payload.authorId.trim() : '';
         const videoUrl = typeof payload.videoUrl === 'string' ? payload.videoUrl.trim() : '';
+        const isDraft = payload.status === ArticleStatus.DRAFT;
 
         if (!title || !categoryId) {
             return respond(400, { message: 'title and categoryId are required' });
         }
 
-        if (!videoUrl && (!summary || !content)) {
+        if (!isDraft && !videoUrl && (!summary || !content)) {
             return respond(400, { message: 'summary and content are required unless videoUrl is provided' });
         }
 
@@ -550,9 +569,8 @@ export const createArticle: APIGatewayProxyHandlerV2 = async (event) => {
 
         const allowedStatuses = Object.values(ArticleStatus) as string[];
         const defaultStatus = ArticleStatus.PENDING_REVIEW;
-        const actor = getAuthenticatedUser(event.headers);
         const hasEditorialAccess = actor?.role === UserRole.ADMIN || actor?.role === UserRole.EDITOR;
-        const status = hasEditorialAccess && typeof payload.status === 'string' && allowedStatuses.includes(payload.status)
+        const status = (hasEditorialAccess || (actor?.role === UserRole.AUTHOR && isDraft)) && allowedStatuses.includes(payload.status)
             ? payload.status as ArticleStatus
             : defaultStatus;
 
@@ -1507,12 +1525,17 @@ export const updateArticle: APIGatewayProxyHandlerV2 = async (event) => {
             if (article.authorId !== actor.userId || article.status === ArticleStatus.PUBLISHED) {
                 return respond(403, { message: 'You cannot edit this article' });
             }
+            const keepDraft = article.status === ArticleStatus.DRAFT && articleData.status === ArticleStatus.DRAFT;
             for (const field of Object.keys(articleData)) {
                 if (!['title', 'summary', 'content', 'categoryId', 'tags', 'coverImageUrl', 'imageUrls', 'videoUrl'].includes(field)) {
                     delete articleData[field];
                 }
             }
-            articleData.status = ArticleStatus.PENDING_REVIEW;
+            articleData.status = keepDraft ? ArticleStatus.DRAFT : ArticleStatus.PENDING_REVIEW;
+            if (!keepDraft && !(articleData.videoUrl ?? article.videoUrl) &&
+                (!(articleData.summary ?? article.summary)?.trim() || !(articleData.content ?? article.content)?.trim())) {
+                return respond(400, { message: 'Summary and content are required unless a video is provided.' });
+            }
         }
         if (articleData.status === ArticleStatus.PUBLISHED && articleData.publishedAt === undefined) {
             const existing = await articleRepository.getById(id);

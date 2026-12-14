@@ -8,6 +8,7 @@ type ButtonProps = {
   className?: string;
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
+  value?: string;
 };
 
 const Button: React.FC<ButtonProps> = ({
@@ -18,6 +19,7 @@ const Button: React.FC<ButtonProps> = ({
   className = '',
   type = 'button',
   disabled = false,
+  value,
 }) => {
   const base =
     'inline-flex items-center justify-center font-semibold transition-colors duration-200 ' +
@@ -41,6 +43,7 @@ const Button: React.FC<ButtonProps> = ({
       type={type}
       onClick={onClick}
       disabled={disabled}
+      value={value}
       className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {children}

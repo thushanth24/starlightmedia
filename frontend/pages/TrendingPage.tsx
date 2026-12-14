@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchArticlesWithMeta, fetchCategories } from '../services/api';
 import { Article, Category } from '../types';
-import { Eye, Flame, Play } from 'lucide-react';
+import { Flame, Play } from 'lucide-react';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { getImageUrl } from '../utils/imageUrl';
 import { getYouTubeThumbnailUrl } from '../utils/youtube';
@@ -83,10 +83,6 @@ const TrendingPage: React.FC = () => {
                       {article.title}
                     </Link>
                   </h3>
-                  <div className="mt-2 flex items-center text-sm text-gray-500">
-                    <Eye size={16} className="mr-1.5" />
-                    <span>{article.views.toLocaleString()} views</span>
-                  </div>
                 </div>
               </div>
             );

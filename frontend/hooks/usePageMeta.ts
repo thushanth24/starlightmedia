@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
-export const SITE_ORIGIN = window.location.origin;
+export const SITE_ORIGIN = ['starlightmediasl.netlify.app', 'www.starlightlankamedia.lk'].includes(window.location.hostname)
+  ? 'https://starlightlankamedia.lk'
+  : window.location.origin;
 export const SITE_NAME = 'Star Light Lanka Media';
 export const DEFAULT_DESCRIPTION =
   'Star Light Lanka Media brings breaking Tamil news, politics, business, sports, and culture from Sri Lanka and around the world.';

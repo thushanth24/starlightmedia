@@ -74,7 +74,7 @@ provider:
           - Fn::GetAtt: [MediaDistribution, DomainName]
     ALLOWED_ORIGIN: ${param:frontendOrigin, 'https://starlightlankamedia.lk'}
     NETLIFY_ORIGIN: ${param:netlifyOrigin, 'https://starlightmediasl.netlify.app'}
-    SHARE_SITE_ORIGIN: ${param:siteOrigin, 'https://starlightmediasl.netlify.app'}
+    SHARE_SITE_ORIGIN: ${param:siteOrigin, 'https://starlightlankamedia.lk'}
     JWT_EXPIRES_IN: '10h'
     JWT_SECRET:
       Fn::Join:

@@ -2,7 +2,7 @@ import { User, createUser } from '../models/User';
 import { BaseRepository } from './BaseRepository';
 import { v4 as uuidv4 } from 'uuid';
 import { UserRole } from '../types';
-import { DeleteCommand, PutCommand, GetCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, PutCommand, GetCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 export class UserRepository extends BaseRepository<User> {
   protected tableName = process.env.USERS_TABLE || 'Users';
@@ -52,6 +52,23 @@ export class UserRepository extends BaseRepository<User> {
 
   async updateRefreshToken(userId: string, refreshToken: string | null): Promise<void> {
     await this.update(userId, { refreshToken } as Partial<User>);
+  }
+
+  async changePassword(id: string, currentHash: string, newHash: string): Promise<boolean> {
+    try {
+      await this.docClient.send(new UpdateCommand({
+        TableName: this.tableName,
+        Key: { id },
+        ConditionExpression: '#password = :currentHash',
+        UpdateExpression: 'SET #password = :newHash, updatedAt = :now REMOVE refreshToken',
+        ExpressionAttributeNames: { '#password': 'password' },
+        ExpressionAttributeValues: { ':currentHash': currentHash, ':newHash': newHash, ':now': new Date().toISOString() },
+      }));
+      return true;
+    } catch (error) {
+      if (error instanceof Error && error.name === 'ConditionalCheckFailedException') return false;
+      throw error;
+    }
   }
 
   async findAll(): Promise<User[]> {

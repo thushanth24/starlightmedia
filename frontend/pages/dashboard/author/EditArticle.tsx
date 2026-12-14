@@ -62,9 +62,10 @@ const EditArticle: React.FC = () => {
         loadData();
     }, [id, navigate]);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!id) return;
+        if (!id || isSubmitting) return;
+        const isDraft = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'draft';
 
         setIsSubmitting(true);
 
@@ -76,7 +77,7 @@ const EditArticle: React.FC = () => {
                 return;
             }
 
-            if (!normalizedVideoUrl && (!summary.trim() || !content.trim())) {
+            if (!isDraft && !normalizedVideoUrl && (!summary.trim() || !content.trim())) {
                 notifyError('Summary and Content are required unless you provide a YouTube link.');
                 setIsSubmitting(false);
                 return;
@@ -95,15 +96,18 @@ const EditArticle: React.FC = () => {
                 tags: tags.split(',').map(t => t.trim()),
                 coverImageUrl: newCoverImageUrl,
                 videoUrl: normalizedVideoUrl || undefined,
-                status: ArticleStatus.PENDING_REVIEW, // Re-submit for review
+                status: isDraft ? ArticleStatus.DRAFT : ArticleStatus.PENDING_REVIEW,
             };
             
-            await updateArticle(id, updatedArticleData);
+            const updated = await updateArticle(id, updatedArticleData);
+            if (isDraft && updated.status !== ArticleStatus.DRAFT) {
+                throw new Error('The server did not save this article as a draft.');
+            }
             
-            notifySuccess('Article updated and re-submitted for review!');
+            notifySuccess(isDraft ? 'Draft saved.' : 'Article submitted for review.');
             navigate('/dashboard/author');
         } catch (error) {
-            notifyError('Failed to update article.');
+            notifyError(error instanceof Error ? error.message : 'Failed to update article.');
             console.error(error);
         } finally {
             setIsSubmitting(false);
@@ -168,8 +172,11 @@ const EditArticle: React.FC = () => {
                 <div className="flex justify-end space-x-4">
                     <Button type="button" variant="secondary" onClick={() => navigate('/dashboard/author')} disabled={isSubmitting}>Cancel</Button>
                     <Button type="submit" variant="primary" disabled={isSubmitting}>
-                        {isSubmitting ? 'Updating...' : 'Update & Re-submit'}
+                        {isSubmitting ? 'Updating...' : article.status === ArticleStatus.DRAFT ? 'Submit for Review' : 'Update & Re-submit'}
                     </Button>
+                    {article.status === ArticleStatus.DRAFT && (
+                        <Button type="submit" value="draft" variant="ghost" disabled={isSubmitting}>Save as Draft</Button>
+                    )}
                 </div>
             </form>
         </div>
