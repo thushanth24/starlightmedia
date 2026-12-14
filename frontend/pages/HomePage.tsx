@@ -186,6 +186,30 @@ const dedup  = (arr: Article[]) => {
   return arr.filter(a => s.has(a.id) ? false : (s.add(a.id), true));
 };
 
+const CATEGORY_ARTICLE_COUNT = 4;
+const HOME_ARTICLE_LIMIT = 20;
+
+const fetchCategoryPreview = async (categoryId: string, recent: Article[]): Promise<Article[]> => {
+  const articles = recent.filter(article => article.categoryId === categoryId);
+  if (articles.length >= CATEGORY_ARTICLE_COUNT) return articles.slice(0, CATEGORY_ARTICLE_COUNT);
+
+  try {
+    const [published, undated] = await Promise.all([
+      fetchArticles({ categoryId, sortBy: 'publishedAt', sortOrder: 'desc', limit: HOME_ARTICLE_LIMIT }),
+      fetchArticles({ categoryId, sortBy: 'createdAt', sortOrder: 'desc', limit: HOME_ARTICLE_LIMIT })
+        .then(items => items.filter(article => !article.publishedAt))
+        .catch(() => []),
+    ]);
+    return dedup([...articles, ...published, ...undated])
+      .filter(article => !article.isAdvertisement)
+      .sort(compareArticlePublication)
+      .slice(0, CATEGORY_ARTICLE_COUNT);
+  } catch (error) {
+    console.error('Failed to load homepage category articles', error);
+    return articles;
+  }
+};
+
 /* ── Section heading ────────────────────────────────────────────────────── */
 const SectionH: React.FC<{ title: string; sub?: string; to?: string }> = ({ title, sub, to }) => (
   <div className="mb-4 sm:mb-6 flex items-center justify-between gap-2" style={{ borderBottom: `1px solid #e5e7eb`, paddingBottom: '0.75rem' }}>
@@ -283,12 +307,11 @@ const GridSkel = ({ n, cls }: { n: number; cls: string }) => (
 
 /* ── Main page ──────────────────────────────────────────────────────────── */
 const HomePage: React.FC = () => {
-  const [pubArticles,  setPubArticles]  = useState<Article[]>([]);
+  const [feed,         setFeed]         = useState<Article[]>([]);
   const [ads,          setAds]          = useState<Article[]>([]);
   const [cats,         setCats]         = useState<Category[]>([]);
-  const [ordered,      setOrdered]      = useState<Article[]>([]);
+  const [byCat,        setByCat]        = useState<(Category & { articles: Article[] })[]>([]);
   const [loading,      setLoading]      = useState(true);
-  const [refreshing,   setRefreshing]   = useState(false);
   const [tIdx,         setTIdx]         = useState(0);
   const [tDir,         setTDir]         = useState<'up'|'down'>('up');
   const [tAnim,        setTAnim]        = useState(false);
@@ -304,57 +327,45 @@ const HomePage: React.FC = () => {
     let alive = true;
     const load = async () => {
       try {
-        setLoading(true);
         const [
-          { items: arts = [] } = { items: [] },
-          categories = [],
-          adList     = [],
+          { items: published },
+          { items: created },
+          categories,
+          adList,
         ] = await Promise.all([
-          fetchArticlesWithMeta({ status: 'published', sortBy: 'publishedAt', sortOrder: 'desc', limit: 20 }),
+          fetchArticlesWithMeta({ sortBy: 'publishedAt', sortOrder: 'desc', limit: HOME_ARTICLE_LIMIT }),
+          // The publication-date index omits older records without a publishedAt value.
+          fetchArticlesWithMeta({ sortBy: 'createdAt', sortOrder: 'desc', limit: HOME_ARTICLE_LIMIT })
+            .catch(() => ({ items: [] })),
           fetchCategories(),
           fetchArticles({ isAdvertisement: true, limit: 12 }),
         ]);
         if (!alive) return;
-        setPubArticles(arts);
-        setOrdered(dedup(arts.filter((a: Article) => !a.isAdvertisement).sort(compareArticlePublication)));
+
+        const recent = dedup([...published, ...created.filter(article => !article.publishedAt)])
+          .filter(article => !article.isAdvertisement)
+          .sort(compareArticlePublication)
+          .slice(0, HOME_ARTICLE_LIMIT);
+        setFeed(recent);
         setCats(categories);
-        setAds((adList as Article[]).filter(a => a.isAdvertisement));
+        setAds(adList.filter(article => article.isAdvertisement));
+
+        const sections = await Promise.all(categories.map(async category => ({
+          ...category,
+          articles: await fetchCategoryPreview(category.id, recent),
+        })));
+        if (alive) setByCat(sections.filter(section => section.articles.length > 0));
       } catch (e) { console.error(e); }
       finally { if (alive) setLoading(false); }
     };
     load();
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    const refresh = async () => {
-      try {
-        setRefreshing(true);
-        // Bound the refresh: the backend pages at 20 items/request, so an
-        // uncapped fetch walks the whole table in serial round-trips. 100
-        // newest articles are plenty to fill every home-page section.
-        const { items: latest = [] } = await fetchArticlesWithMeta({
-          status: 'published', sortBy: 'publishedAt', sortOrder: 'desc', fetchAllMax: 100,
-        });
-        const sorted = dedup(latest.filter((a: Article) => !a.isAdvertisement).sort(compareArticlePublication));
-        if (alive) setOrdered(sorted);
-      } catch (e) { console.error(e); }
-      finally { if (alive) setRefreshing(false); }
-    };
-    refresh();
-    const id = setInterval(refresh, 300000); // 5 min is fresh enough; 60s hammered the API per open tab
+    const id = setInterval(load, 300000); // 5 min is fresh enough; 60s hammered the API per open tab
     return () => { alive = false; clearInterval(id); };
   }, []);
 
   /* derived */
-  const feed = useMemo(() => {
-    const base = ordered.length ? ordered : pubArticles.filter(a=>!a.isAdvertisement);
-    return dedup([...base].sort(compareArticlePublication));
-  }, [pubArticles, ordered]);
-
-  const featuredArt = useMemo(() => pubArticles.filter(a=>!a.isAdvertisement&&a.isFeatured), [pubArticles]);
-  const nonFeat     = useMemo(() => pubArticles.filter(a=>!a.isAdvertisement&&!a.isFeatured), [pubArticles]);
+  const featuredArt = useMemo(() => feed.filter(a=>a.isFeatured), [feed]);
+  const nonFeat     = useMemo(() => feed.filter(a=>!a.isFeatured), [feed]);
   const hero        = useMemo(() => featuredArt[0]||nonFeat[0], [featuredArt,nonFeat]);
   const latestArts  = useMemo(() => feed.filter(a=>!a.isFeatured).slice(0,6), [feed]);
   const trending    = useMemo(() => feed.slice(0,5), [feed]);
@@ -364,11 +375,6 @@ const HomePage: React.FC = () => {
     const ni = ads.filter(a=>!a.coverImageUrl?.trim());
     return [...wi,...ni].slice(0,4);
   }, [ads]);
-  const byCat = useMemo(() =>
-    cats.map(c=>({ ...c, articles: feed.filter(a=>a.categoryId===c.id).slice(0,4) }))
-        .filter(c=>c.articles.length>0),
-    [cats, feed]
-  );
 
   const canCycle = trending.length > 5;
   const canManual= trending.length > 1;
@@ -394,7 +400,7 @@ const HomePage: React.FC = () => {
     : Array.from({length:5},(_,i)=>trending[(tIdx+i)%trending.length]);
 
   const animCls = tAnim ? (tDir==='up' ? 'anim-up' : 'anim-down') : '';
-  const shell   = (loading&&!feed.length&&!pubArticles.length)||(refreshing&&!feed.length);
+  const shell   = loading&&!feed.length;
 
   const heroSkel = (
     <div className="animate-pulse rounded-lg bg-white shadow-sm flex flex-col overflow-hidden" style={{ border:`1px solid ${BORDER}`, borderTop: `3px solid #e5e7eb` }}>
@@ -575,7 +581,7 @@ const HomePage: React.FC = () => {
 
           {/* ── Category sections ────────────────────────────────────────── */}
           <div className="space-y-8">
-            {byCat.length===0&&shell
+            {byCat.length===0&&loading
               ? Array.from({length:2}).map((_,i)=>(
                   <section key={i} className="animate-pulse rounded-lg bg-white shadow-sm overflow-hidden" style={{border:`1px solid ${BORDER}`}}>
                     <div className="p-6 space-y-6">

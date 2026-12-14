@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { fetchArticleById, updateArticle } from '../../../services/api';
+import { fetchArticleById, updateArticle, updateArticleStatus } from '../../../services/api';
 import Button from '../../../components/ui/Button';
 import LoadingSpinner from '../../../components/ui/LoadingSpinner';
 import { ARTICLE_TIME_ZONE } from '../../../lib/articleDate';
@@ -56,7 +56,7 @@ const ScheduleArticle: React.FC = () => {
 
     const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!id || saving) return;
+        if (!id || !article || saving) return;
 
         const now = new Date();
         let publicationDate: Date | undefined;
@@ -77,10 +77,14 @@ const ScheduleArticle: React.FC = () => {
 
         setSaving(true);
         try {
-            await updateArticle(id, {
-                status: mode === 'schedule' ? ArticleStatus.SCHEDULED : ArticleStatus.PUBLISHED,
-                publishedAt: publicationDate?.toISOString(),
-            });
+            if (mode === 'now' && article.status !== ArticleStatus.SCHEDULED) {
+                await updateArticleStatus(id, ArticleStatus.PUBLISHED);
+            } else {
+                await updateArticle(id, {
+                    status: mode === 'schedule' ? ArticleStatus.SCHEDULED : ArticleStatus.PUBLISHED,
+                    publishedAt: (publicationDate ?? now).toISOString(),
+                });
+            }
             if (mode === 'schedule' && publicationDate) {
                 notifySuccess('Article scheduled for ' + publicationDate.toLocaleString() + '.');
             } else if (mode === 'backdate' && publicationDate) {
