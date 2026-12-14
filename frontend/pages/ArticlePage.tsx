@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { fetchArticleBySlug, fetchArticles, fetchUser, fetchCategories, postComment } from '../services/api';
+import { fetchArticleBySlug, fetchArticles, fetchUser, fetchCategories } from '../services/api';
 import { Article, User, Category } from '../types';
 import { ArticleStatus } from '../types';
 import { Calendar, User as UserIcon, MessageSquare, Tag, Facebook, Twitter, Linkedin, Share2, Play } from 'lucide-react';
@@ -43,9 +43,6 @@ const ArticlePage: React.FC = () => {
   const [category, setCategory]       = useState<Category | undefined>(undefined);
   const [relatedArticles, setRelated] = useState<Article[]>([]);
   const [loading, setLoading]         = useState(true);
-  const [commentText, setCommentText] = useState('');
-  const [submitting, setSubmitting]   = useState(false);
-  const [commentMsg, setCommentMsg]   = useState('');
   const BASE_TITLE = 'Star Light Lanka Media';
 
   useEffect(() => {
@@ -140,19 +137,6 @@ const ArticlePage: React.FC = () => {
         }
       : { fullTitle: BASE_TITLE, ...(article === null && !loading ? { noindex: true } : {}) }),
   });
-
-  const handleComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim() || !article) return;
-    setSubmitting(true); setCommentMsg('');
-    try {
-      await postComment(article.id, commentText);
-      setCommentText('');
-      setCommentMsg('Your comment has been submitted for review. Thank you!');
-    } catch {
-      setCommentMsg('Failed to post comment. Please try again.');
-    } finally { setSubmitting(false); }
-  };
 
   if (showSkeleton) {
     return (
@@ -295,10 +279,12 @@ const ArticlePage: React.FC = () => {
                   <Calendar size={12} />{publishedDate}
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-gray-400" style={{ fontSize: '12px' }}>
-                <MessageSquare size={12} />
-                {approvedComments.length} Comment{approvedComments.length !== 1 ? 's' : ''}
-              </span>
+              {approvedComments.length > 0 && (
+                <span className="flex items-center gap-1.5 text-gray-400" style={{ fontSize: '12px' }}>
+                  <MessageSquare size={12} />
+                  {approvedComments.length} Comment{approvedComments.length !== 1 ? 's' : ''}
+                </span>
+              )}
             </div>
 
             {/* Lead / summary — pull-quote style */}
@@ -427,79 +413,37 @@ const ArticlePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Comments */}
-            <div className="mt-12 pt-8" style={{ borderTop: `2px solid ${BORDER}` }}>
-              <h3
-                className="font-editorial font-bold text-gray-900 mb-8"
-                style={{ fontSize: '1.25rem', borderLeft: `3px solid ${CRIMSON}`, paddingLeft: '1rem' }}
-              >
-                {approvedComments.length} {approvedComments.length === 1 ? 'Comment' : 'Comments'}
-              </h3>
-
-              <div className="mb-10">
-                {approvedComments.length === 0 ? (
-                  <p className="text-sm text-gray-400 pb-6" style={{ borderBottom: `1px solid ${BORDER}` }}>
-                    No comments yet. Be the first to share your thoughts.
-                  </p>
-                ) : (
-                  approvedComments.map(comment => (
-                    <div
-                      key={comment.id}
-                      className="flex gap-4 py-5"
-                      style={{ borderBottom: `1px solid ${BORDER}` }}
-                    >
-                      <img
-                        src={getImageUrl(comment.authorAvatarUrl)}
-                        alt={comment.authorName}
-                        className="rounded-full object-cover shrink-0"
-                        style={{ width: '40px', height: '40px', backgroundColor: '#f3f4f6' }}
-                      />
-                      <div className="min-w-0">
-                        <p className="font-bold text-gray-900 mb-0.5" style={{ fontSize: '14px' }}>{comment.authorName}</p>
-                        <p className="text-gray-400 mb-2" style={{ fontSize: '11px' }}>
-                          {new Date(comment.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
-                        </p>
-                        <p className="text-sm text-gray-700 leading-relaxed">{comment.text}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <form
-                onSubmit={handleComment}
-                className="p-4 sm:p-7"
-                style={{ backgroundColor: PAPER, borderTop: `3px solid ${CRIMSON}` }}
-              >
-                <h4 className="font-editorial font-bold text-gray-900 mb-4" style={{ fontSize: '1.1rem' }}>
-                  Leave a Comment
-                </h4>
-                <textarea
-                  value={commentText}
-                  onChange={e => setCommentText(e.target.value)}
-                  disabled={submitting}
-                  className="w-full text-sm text-gray-900 placeholder-gray-400 outline-none disabled:opacity-50 resize-none"
-                  style={{ padding: '12px', height: '100px', border: `1px solid ${BORDER}`, backgroundColor: 'white' }}
-                  placeholder="Share your thoughts on this article…"
-                  required
-                  onFocus={e => (e.target.style.borderColor = CRIMSON)}
-                  onBlur={e => (e.target.style.borderColor = BORDER)}
-                />
-                {commentMsg && (
-                  <p className={`text-xs mt-2 ${commentMsg.includes('failed') ? 'text-red-500' : 'text-green-600'}`}>
-                    {commentMsg}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-3 text-white font-semibold uppercase disabled:opacity-60 transition-opacity hover:opacity-80"
-                  style={{ backgroundColor: CRIMSON, padding: '9px 22px', fontSize: '11px', letterSpacing: '0.1em' }}
+            {approvedComments.length > 0 && (
+              <div className="mt-12 pt-8" style={{ borderTop: `2px solid ${BORDER}` }}>
+                <h3
+                  className="font-editorial font-bold text-gray-900 mb-8"
+                  style={{ fontSize: '1.25rem', borderLeft: `3px solid ${CRIMSON}`, paddingLeft: '1rem' }}
                 >
-                  {submitting ? 'Posting…' : 'Post Comment'}
-                </button>
-              </form>
-            </div>
+                  {approvedComments.length} {approvedComments.length === 1 ? 'Comment' : 'Comments'}
+                </h3>
+                {approvedComments.map(comment => (
+                  <div
+                    key={comment.id}
+                    className="flex gap-4 py-5"
+                    style={{ borderBottom: `1px solid ${BORDER}` }}
+                  >
+                    <img
+                      src={getImageUrl(comment.authorAvatarUrl)}
+                      alt={comment.authorName}
+                      className="rounded-full object-cover shrink-0"
+                      style={{ width: '40px', height: '40px', backgroundColor: '#f3f4f6' }}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-bold text-gray-900 mb-0.5" style={{ fontSize: '14px' }}>{comment.authorName}</p>
+                      <p className="text-gray-400 mb-2" style={{ fontSize: '11px' }}>
+                        {new Date(comment.date).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
+                      </p>
+                      <p className="text-sm text-gray-700 leading-relaxed">{comment.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </article>
 
           {/* ── Sidebar ── */}

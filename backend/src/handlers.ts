@@ -1,7 +1,7 @@
-﻿import { APIGatewayProxyHandlerV2 } from 'aws-lambda';
+import { APIGatewayProxyHandlerV2 } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
 import type { APIGatewayRequestSimpleAuthorizerHandlerV2 } from 'aws-lambda';
-import { Article, ArticleStatus, Category, Comment, Notification, Subscriber, User, UserRole } from './types';
+import { Article, ArticleStatus, Category, Notification, Subscriber, User, UserRole } from './types';
 import type { Article as ArticleModel } from './models/Article';
 import { comparePasswords, createAuthResponse, generateRefreshToken, generateToken, getTokenFromHeaders, verifyToken } from './auth';
 import { generateUploadUrl } from './utils/s3';
@@ -1980,8 +1980,6 @@ export const deleteCategory: APIGatewayProxyHandlerV2 = async (event) => {
 };
 
 // --- COMMENTS ---
-const createAvatarUrl = (name: string) => `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(name)}`;
-
 export const getPendingComments: APIGatewayProxyHandlerV2 = async () => {
     try {
         const pendingComments = await commentRepository.findByStatus('PENDING');
@@ -2029,53 +2027,8 @@ export const getPendingComments: APIGatewayProxyHandlerV2 = async () => {
     }
 };
 
-export const postComment: APIGatewayProxyHandlerV2 = async (event) => {
-    try {
-        const articleId = event.pathParameters?.id || event.pathParameters?.articleId;
-        if (!articleId) {
-            return respond(400, { message: 'Article ID is required' });
-        }
-
-        const article = await articleRepository.getById(articleId);
-        if (!article) {
-            return respond(404, { message: 'Article not found' });
-        }
-
-        const payload = JSON.parse(event.body || '{}');
-        const text = typeof payload.text === 'string' ? payload.text.trim() : '';
-        if (!text) {
-            return respond(400, { message: 'Comment text is required' });
-        }
-
-        const authorNameRaw = typeof payload.authorName === 'string' ? payload.authorName.trim() : '';
-        const authorName = authorNameRaw || 'Reader';
-        const authorEmailRaw = typeof payload.authorEmail === 'string' ? payload.authorEmail.trim() : '';
-        const authorEmail = authorEmailRaw ? authorEmailRaw.toLowerCase() : undefined;
-        const authorAvatarUrl = typeof payload.authorAvatarUrl === 'string' && payload.authorAvatarUrl.trim()
-            ? payload.authorAvatarUrl.trim()
-            : createAvatarUrl(authorName);
-
-        const now = new Date().toISOString();
-        const comment: Comment = {
-            id: uuidv4(),
-            articleId,
-            authorName,
-            authorEmail,
-            authorAvatarUrl,
-            text,
-            status: 'PENDING',
-            date: now,
-            createdAt: now,
-            updatedAt: now,
-        };
-
-        await commentRepository.create(comment);
-
-        return respond(201, comment);
-    } catch (error) {
-        console.error('Error posting comment:', error);
-        return respond(500, { message: 'Failed to post comment' });
-    }
+export const postComment: APIGatewayProxyHandlerV2 = async () => {
+    return respond(410, { message: 'Comments are closed.' });
 };
 
 export const updateCommentStatus: APIGatewayProxyHandlerV2 = async (event) => {

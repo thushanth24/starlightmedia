@@ -777,13 +777,6 @@ export const fetchPendingComments = async (): Promise<(Comment & { article: Arti
     return apiRequest<(Comment & { article: Article })[]>('/comments/pending');
 };
 
-export const postComment = async (articleId: string, text: string): Promise<Comment> => {
-    return apiRequest<Comment>(`/articles/${articleId}/comments`, {
-        method: 'POST',
-        body: JSON.stringify({ text }),
-    });
-};
-
 export const updateCommentStatus = async (articleId: string, commentId: string, status: 'APPROVED' | 'REJECTED'): Promise<void> => {
     await apiRequest(`/articles/${articleId}/comments/${commentId}/status`, {
         method: 'PUT',
