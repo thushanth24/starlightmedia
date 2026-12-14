@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Article } from '../types';
-import { fetchArticles } from '../services/api';
+import { fetchSponsoredArticles } from '../services/api';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { getImageUrl } from '../utils/imageUrl';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -21,8 +21,7 @@ const AdvertisementsPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        const ads = await fetchArticles({ isAdvertisement: true, status: 'ALL', limit: 40 });
-        setAdvertisements(ads.filter(ad => ad.isAdvertisement));
+        setAdvertisements(await fetchSponsoredArticles(40));
       } catch (err) {
         console.error('Failed to load advertisements:', err);
         setError('Unable to load advertisements. Please try again later.');

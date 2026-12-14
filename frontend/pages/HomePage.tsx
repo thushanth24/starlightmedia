@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import ArticleCard, { ArticleCardProps } from '../components/ui/ArticleCard';
-import { fetchArticles, fetchArticlesWithMeta, fetchCategories } from '../services/api';
+import { fetchArticles, fetchArticlesWithMeta, fetchCategories, fetchSponsoredArticles } from '../services/api';
 import { Article, Category } from '../types';
 import { Clock, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowRight, Play } from 'lucide-react';
 import { compareArticlePublication, formatArticleDate } from '../lib/articleDate';
@@ -338,7 +338,7 @@ const HomePage: React.FC = () => {
           fetchArticlesWithMeta({ sortBy: 'createdAt', sortOrder: 'desc', limit: HOME_ARTICLE_LIMIT })
             .catch(() => ({ items: [] })),
           fetchCategories(),
-          fetchArticles({ isAdvertisement: true, limit: 12 }),
+          fetchSponsoredArticles(12),
         ]);
         if (!alive) return;
 
@@ -348,7 +348,7 @@ const HomePage: React.FC = () => {
           .slice(0, HOME_ARTICLE_LIMIT);
         setFeed(recent);
         setCats(categories);
-        setAds(adList.filter(article => article.isAdvertisement));
+        setAds(adList);
 
         const sections = await Promise.all(categories.map(async category => ({
           ...category,

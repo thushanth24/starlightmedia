@@ -610,6 +610,17 @@ export const fetchArticles = async (params: FetchArticlesParams = {}): Promise<A
   return items;
 };
 
+export const fetchSponsoredArticles = async (maxItems: number): Promise<Article[]> => {
+  const { items } = await fetchArticlesWithMeta({
+    status: 'published',
+    isAdvertisement: true,
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
+    fetchAllMax: maxItems,
+  });
+  return items.slice(0, maxItems);
+};
+
 /**
  * Builds a URL with query parameters for fetching articles
  * Handles different API parameter naming conventions and formats
